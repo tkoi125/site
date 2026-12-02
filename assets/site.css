@@ -126,6 +126,7 @@ svg.wires{ position:absolute; inset:0; width:100%; height:100%; z-index:0; point
 .node:hover{ border-color:var(--accent); }
 .node .n-detail{ margin-top:4px; font-size:10.5px; color:var(--ink2); text-align:right; }
 .n-sale{ font-weight:700; color:var(--ink2); font-size:12px; }
+.n-unit{ font-size:11px; color:var(--ink2); font-weight:400; }
 .verdict .v-note{ display:block; font-size:11px; color:var(--ink2); margin-top:2px; }
 .node .n-head{
   background:var(--head-bg); color:var(--head-ink);
