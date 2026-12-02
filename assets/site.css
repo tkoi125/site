@@ -288,3 +288,29 @@ table.m-spec th{ background:var(--panel2); width:96px; font-weight:700; white-sp
 .page-card .p-title{ font-weight:700; font-size:15px; color:var(--ink); border-bottom:2px solid var(--accent); padding-bottom:3px; margin-bottom:5px; }
 .page-card .p-desc{ font-size:12.5px; color:var(--ink2); }
 .page-card .p-date{ font-size:11px; color:var(--ink2); margin-top:6px; }
+
+/* スマホ接続（レシーバー＋ミキサー合流） */
+.phone-wrap .srcrow{ justify-content:flex-start; }
+.srcspacer{ flex:none; width:0; }
+.phone-wrap.center{ justify-content:center; }
+.phone-wrap .node .n-photo{ height:52px; }
+.phone-wrap .node .n-photo img{ max-height:52px; }
+.phone-wrap.tight .node .n-photo{ height:32px; }
+.phone-wrap.tight .node .n-photo img{ max-height:32px; }
+.phone-wrap.tight .node .n-head{ padding:2px 7px; }
+.phone-wrap.tight .node .n-body{ padding:5px 7px 6px; }
+.phone-wrap.tight .node .n-detail{ display:none; }
+.phone-wrap .branch-cols{ margin-top:6px; }
+.phone-wrap.tight .branch-cols{ margin-top:2px; }
+@media (max-width:760px){
+  .phone-wrap .srcrow{ justify-content:center; }
+  .srcspacer{ display:none; }
+  .phone-wrap .node{ width:156px; }
+  .phone-wrap .node .n-photo{ height:46px; }
+  .phone-wrap .node .n-photo img{ max-height:46px; }
+  .phone-wrap .node .n-detail{ display:none; }
+  .phone-wrap .arrow{ min-width:28px; }
+  .phone-wrap.tight .node .n-photo{ height:34px; }
+  .phone-wrap.tight .node .n-photo img{ max-height:34px; }
+  .phone-wrap.tight .node .n-spec{ font-size:10.5px; }
+}

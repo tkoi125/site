@@ -7,7 +7,7 @@
 <script>
   (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
 </script>
-<link rel="stylesheet" href="../assets/site.css?v=20261202-4">
+<link rel="stylesheet" href="../assets/site.css?v=20261202-5">
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
@@ -71,6 +71,10 @@ table.compare thead th.rowh{ z-index:2; }
         <div class="sel-group">
           <div class="sel-title">オーディオI/F（UR-MK3）</div>
           <div id="ifSel"></div>
+        </div>
+        <div class="sel-group">
+          <div class="sel-title">スマホ接続</div>
+          <div id="phoneSel"></div>
         </div>
       </div>
     </aside>
@@ -150,10 +154,11 @@ var MAINS = {
          spec:'83Hz〜（-3dB）/ 入力 XLR・フォン・RCA・ミニ', low:80,
          price:'¥38,500', priceNum:38500, shop:'ヨドバシ.com', url:'https://www.yodobashi.com/product/100000001008178350/',
          way:'ペア', power:'26W＋26W', band:'83Hz〜（-3dB）', bandSub:'60Hz〜（-10dB）', input:'XLR・フォン / RCA / ミニ' },
-  hs5: { name:'YAMAHA HS5（1本）', img:IMG+'hs5.jpg', badge:'',
-         spec:'出力70W / 74Hzから / 入力 XLR・フォン（バランスのみ）', low:74,
-         price:'¥19,250', priceNum:38500, perUnit:true, shop:'ヤマハ公式ストア', url:'https://sheetmusic.jp.yamaha.com/products/4957812532921',
-         way:'1本売り', power:'70W（1本）', band:'74Hz〜（-3dB）', bandSub:'54Hz〜（-10dB）', input:'XLR・フォン（バランス）' }
+  hs5: { name:'YAMAHA HS5（2本）', img:IMG+'hs5.jpg', badge:'',
+         spec:'出力70W×2本 / 74Hzから / 入力 XLR・フォン（バランスのみ）', low:74,
+         price:'¥38,500', priceNum:38500, shop:'ヤマハ公式ストア', url:'https://sheetmusic.jp.yamaha.com/products/4957812532921',
+         note:'実際は1本売り（¥19,250／本）を2本買う形。表示価格はペア換算（¥19,250×2本）。',
+         way:'2本（1本売り×2）', power:'70W×2本', band:'74Hz〜（-3dB）', bandSub:'54Hz〜（-10dB）', input:'XLR・フォン（バランス）' }
 };
 var SUBS = {
   t5s: { name:'Edifier T5s', img:IMG+'t5s.jpg', route:'pass',
@@ -183,8 +188,16 @@ var AMP = { name:'Behringer NX1000', img:IMG+'nx1000.jpg', spec:'パワーアン
             price:'¥39,800', priceNum:39800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/254933/' };
 var PC = { name:'NEC LAVIE Direct DT', img:IMG+'lavie-dt.png',
            spec:'PC-GD218ZZAU / USB Type-C・3.5mm / Bluetooth 5.0 内蔵' };
+var BTRX = { name:'FiiO BTA30 Pro', img:IMG+'bta30pro.jpg',
+             spec:'Bluetoothレシーバー / LDAC・aptX HD対応 / RCA出力',
+             price:'¥20,916', priceNum:20916, shop:'価格.com', url:'https://kakaku.com/item/K0001401353/' };
+var MIXER = { name:'LiNKFOR CX4002', img:IMG+'cx4002.jpg',
+              spec:'パッシブミキサー / RCA 4入力 → 1出力 / 電源不要・各入力に音量つまみ',
+              price:'¥2,599', priceNum:2599, shop:'価格.com', url:'https://search.kakaku.com/%E3%83%91%E3%83%83%E3%82%B7%E3%83%96%E3%83%9F%E3%82%AD%E3%82%B5%E3%83%BC/' };
+var PHONE = { name:'スマホ', img:IMG+'phone.jpg',
+              spec:'Bluetooth送信（LDAC／aptX等）' };
 
-var state = { main:'at', sub:'t5s', iface:false };
+var state = { main:'at', sub:'t5s', iface:false, phone:false };
 
 /* ============ 選択ボタン ============ */
 function choiceHTML(img, name, sub, slash){
@@ -234,18 +247,29 @@ function buildChoices(){
     b.addEventListener('click', function(){ setState({iface:o.on}); });
     is.appendChild(choiceRow(b, o.detail));
   });
+  var ps = document.getElementById('phoneSel');
+  [ {on:false, name:'無し', sub:'スマホはつながない', img:IMG+'cx4002.jpg', slash:true, detail:null},
+    {on:true,  name:'有り（レシーバー＋ミキサー）', sub:'BTA30 Pro ¥20,916 / CX4002 ¥2,599', img:IMG+'cx4002.jpg', slash:false, detail:'btkit'} ].forEach(function(o){
+    var b = document.createElement('button');
+    b.type='button'; b.className='choice'; b.dataset.kind='phone'; b.dataset.on=o.on?'1':'0';
+    b.setAttribute('role','radio');
+    b.innerHTML = choiceHTML(o.img, o.name, o.sub, o.slash);
+    b.addEventListener('click', function(){ setState({phone:o.on}); });
+    ps.appendChild(choiceRow(b, o.detail));
+  });
 }
 function syncChoices(){
   document.querySelectorAll('.choice').forEach(function(b){
     var on = (b.dataset.kind==='main' && b.dataset.key===state.main) ||
              (b.dataset.kind==='sub' && b.dataset.key===state.sub) ||
-             (b.dataset.kind==='iface' && (b.dataset.on==='1')===state.iface);
+             (b.dataset.kind==='iface' && (b.dataset.on==='1')===state.iface) ||
+             (b.dataset.kind==='phone' && (b.dataset.on==='1')===state.phone);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
 }
 
 /* ============ 接続図 ============ */
-var DETAIL_OF_FLIP = { pc:'pc', iface:'iface', split:'zha4', amp:'nx1000' };
+var DETAIL_OF_FLIP = { pc:'pc', iface:'iface', split:'zha4', amp:'nx1000', phone:'phone', btrx:'btrx', mixer:'mixer' };
 function nodeHTML(flip, head, tag, img, name, spec, priceHTML, opt){
   var detail = flip==='main' ? state.main : flip==='sub' ? state.sub : (DETAIL_OF_FLIP[flip] || flip);
   return '<div class="node'+(opt?' opt':'')+'" data-flip="'+flip+'" data-detail="'+detail+'" role="button" tabindex="0" title="タップで詳細">'
@@ -277,12 +301,16 @@ function mainNode(){ var m=MAINS[state.main]; return nodeHTML('main','メイン�
 function subNode(){ var s=SUBS[state.sub]; return nodeHTML('sub','サブウーファー','', s.img, s.name, s.spec, priceHTML(s)); }
 function splitNode(){ return nodeHTML('split','分配','追加で必要', SPLIT.img, SPLIT.name, SPLIT.spec, priceHTML(SPLIT)); }
 function ampNode(){ return nodeHTML('amp','パワーアンプ','別途必要', AMP.img, AMP.name, AMP.spec, priceHTML(AMP)); }
+function phoneNode(){ return nodeHTML('phone','スマホ','', PHONE.img, PHONE.name, PHONE.spec, ''); }
+function btrxNode(){ return nodeHTML('btrx','Bluetoothレシーバー','追加で必要', BTRX.img, BTRX.name, BTRX.spec, priceHTML(BTRX)); }
+function mixerNode(){ return nodeHTML('mixer','ミキサー','追加で必要', MIXER.img, MIXER.name, MIXER.spec, priceHTML(MIXER)); }
 
 function mainInLabel(){
   if (state.sub === 't5s') return state.main === 'at' ? 'RCA → 3.5mm' : state.main === 'hs5' ? 'RCA → フォン' : 'RCA';
   return 'XLR（バランス）';
 }
 function renderFlow(){
+  if (state.phone){ renderFlowPhone(); return; }
   var s = SUBS[state.sub], f = document.getElementById('flow'), h = '';
   var src = pcNode();
   var toSub1, toSub2;
@@ -320,49 +348,98 @@ function renderFlow(){
   f.innerHTML = h;
 }
 
+/* スマホ有り：スマホ →(Bluetooth) レシーバーがミキサー入力2へ合流し、PC側は入力1へ */
+function renderFlowPhone(){
+  var s = SUBS[state.sub], f = document.getElementById('flow');
+  var srcRow = '<div class="flow-row srcrow"><div class="srcspacer"></div>'
+    + phoneNode() + arrowHTML('Bluetooth') + btrxNode() + '</div>';
+  var head = pcNode(), l1;
+  if (state.iface){ head += arrowHTML('USB-C') + ifaceNode(); l1 = 'TRS → RCA'; }
+  else l1 = '3.5mm → RCA';
+  head += arrowHTML(l1) + mixerNode();
+  var h;
+  if (s.route === 'pass'){
+    var toSub = state.sub === 't5s' ? 'RCA' : 'RCA → フォン';
+    h = '<div class="branch-wrap phone-wrap center">' + srcRow
+      + '<div class="flow-row">' + head + arrowHTML(toSub) + subNode() + arrowHTML(mainInLabel()) + mainNode() + '</div></div>';
+  } else {
+    head += arrowHTML('RCA → 3.5mm') + splitNode();
+    var subCell;
+    if (s.route === 'split') subCell = subNode();
+    else subCell = '<div class="flow-row">' + ampNode() + arrowHTML('スピーカー<br>ケーブル') + subNode() + '</div>';
+    h = '<div class="branch-wrap phone-wrap tight">' + srcRow
+      + '<div class="flow-row">' + head + '</div>'
+      + '<div class="branch-cols">'
+      + '<div class="branch-cell"><div class="branch-label">系統1・メインへ（' + (state.main === 'hs5' ? '3.5mm → フォン' : '3.5mm') + '）</div>' + mainNode() + '</div>'
+      + '<div class="branch-cell"><div class="branch-label">系統2・サブへ（3.5mm → RCA）</div>' + subCell + '</div>'
+      + '</div></div>';
+  }
+  f.style.flexDirection = '';
+  f.innerHTML = h;
+}
+
 /* ============ 分配の接続線（SVGで箱に接するよう描く） ============ */
 function drawWires(){
   var svg = document.getElementById('wires');
   var box = document.getElementById('diagramBox');
   if (!svg || !box) return;
   svg.setAttribute('viewBox', '0 0 ' + box.offsetWidth + ' ' + box.offsetHeight);
+  var br = box.getBoundingClientRect();
+  function rel(el){
+    var r = el.getBoundingClientRect();
+    return { cx:(r.left + r.right) / 2 - br.left, top:r.top - br.top, bottom:r.bottom - br.top };
+  }
+  var d = '';
+  /* スマホ合流：レシーバーをミキサーの真上へ寄せ、エルボー線でつなぐ（PC電源に依存しない経路） */
+  var btrx = document.querySelector('#flow [data-flip="btrx"]');
+  var mixer = document.querySelector('#flow [data-flip="mixer"]');
+  var spacer = document.querySelector('.srcspacer');
+  if (btrx && mixer && box.offsetWidth > 760){
+    if (spacer){
+      spacer.style.width = '0px';
+      var dxm = rel(mixer).cx - rel(btrx).cx;
+      if (dxm > 0) spacer.style.width = dxm + 'px';
+    }
+    var rp = rel(btrx), mp = rel(mixer), midY = (rp.bottom + mp.top) / 2;
+    if (Math.abs(mp.cx - rp.cx) < 2) d += '<path d="M ' + rp.cx + ' ' + rp.bottom + ' V ' + (mp.top - 1) + '" marker-end="url(#wireHead)"/>';
+    else d += '<path d="M ' + rp.cx + ' ' + rp.bottom + ' V ' + midY + ' H ' + mp.cx + ' V ' + (mp.top - 1) + '" marker-end="url(#wireHead)"/>';
+  } else if (spacer){ spacer.style.width = '0px'; }
   var split = document.querySelector('#flow [data-flip="split"]');
   var nodes = [];
   document.querySelectorAll('.branch-cell').forEach(function(c){
     var n = c.querySelector('.node');
     if (n) nodes.push(n);
   });
-  if (!split || !nodes.length){ svg.innerHTML = ''; return; }
-  var br = box.getBoundingClientRect();
-  function rel(el){
-    var r = el.getBoundingClientRect();
-    return { cx:(r.left + r.right) / 2 - br.left, top:r.top - br.top, bottom:r.bottom - br.top };
+  if (split && nodes.length){
+    var s = rel(split);
+    var headRow = split.closest('.flow-row');
+    var rowBottom = headRow ? headRow.getBoundingClientRect().bottom - br.top : s.bottom;
+    var busY = Math.max(s.bottom, rowBottom) + 15;
+    var pts = [];
+    nodes.forEach(function(n){ pts.push(rel(n)); });
+    var minX = s.cx, maxX = s.cx;
+    pts.forEach(function(p){ minX = Math.min(minX, p.cx); maxX = Math.max(maxX, p.cx); });
+    d += '<path d="M ' + s.cx + ' ' + s.bottom + ' V ' + busY + '"/>';
+    if (maxX - minX > 2) d += '<path d="M ' + minX + ' ' + busY + ' H ' + maxX + '"/>';
+    pts.forEach(function(p){ d += '<path d="M ' + p.cx + ' ' + busY + ' V ' + (p.top - 1) + '" marker-end="url(#wireHead)"/>'; });
+    /* ラベルはドロップ線の左脇（線と重ならない位置）へ配置する */
+    document.querySelectorAll('.branch-cell').forEach(function(c){
+      var label = c.querySelector('.branch-label');
+      var n = c.querySelector('.node');
+      if (!label || !n) return;
+      var cr = c.getBoundingClientRect(), nr = n.getBoundingClientRect();
+      var cxInCell = (nr.left + nr.right) / 2 - cr.left;
+      label.style.left = (cxInCell - 10) + 'px';
+      label.style.top = (nr.top - cr.top - 18) + 'px';
+    });
   }
-  var s = rel(split);
-  var headRow = split.closest('.flow-row');
-  var rowBottom = headRow ? headRow.getBoundingClientRect().bottom - br.top : s.bottom;
-  var busY = Math.max(s.bottom, rowBottom) + 15;
-  var pts = [];
-  nodes.forEach(function(n){ pts.push(rel(n)); });
-  var minX = s.cx, maxX = s.cx;
-  pts.forEach(function(p){ minX = Math.min(minX, p.cx); maxX = Math.max(maxX, p.cx); });
-  var d = '';
-  d += '<path d="M ' + s.cx + ' ' + s.bottom + ' V ' + busY + '"/>';
-  if (maxX - minX > 2) d += '<path d="M ' + minX + ' ' + busY + ' H ' + maxX + '"/>';
-  pts.forEach(function(p){ d += '<path d="M ' + p.cx + ' ' + busY + ' V ' + (p.top - 1) + '" marker-end="url(#wireHead)"/>'; });
-  svg.innerHTML = '<defs><marker id="wireHead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">'
-    + '<path d="M0,0 L10,4 L0,8 Z" style="fill:var(--accent)"/></marker></defs>'
-    + '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5">' + d + '</g>';
-  /* ラベルはドロップ線の左脇（線と重ならない位置）へ配置する */
-  document.querySelectorAll('.branch-cell').forEach(function(c){
-    var label = c.querySelector('.branch-label');
-    var n = c.querySelector('.node');
-    if (!label || !n) return;
-    var cr = c.getBoundingClientRect(), nr = n.getBoundingClientRect();
-    var cxInCell = (nr.left + nr.right) / 2 - cr.left;
-    label.style.left = (cxInCell - 10) + 'px';
-    label.style.top = (nr.top - cr.top - 18) + 'px';
-  });
+  if (d){
+    svg.innerHTML = '<defs><marker id="wireHead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">'
+      + '<path d="M0,0 L10,4 L0,8 Z" style="fill:var(--accent)"/></marker></defs>'
+      + '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5">' + d + '</g>';
+  } else {
+    svg.innerHTML = '';
+  }
 }
 window.addEventListener('resize', drawWires);
 
@@ -403,6 +480,7 @@ function extrasNum(){
   var s = SUBS[state.sub], n = 0;
   if (s.route === 'split') n += SPLIT.priceNum;
   if (s.route === 'passive') n += SPLIT.priceNum + AMP.priceNum;
+  if (state.phone) n += BTRX.priceNum + MIXER.priceNum;
   return n;
 }
 function totalNum(){ return MAINS[state.main].priceNum + SUBS[state.sub].priceNum + extrasNum(); }
@@ -418,10 +496,11 @@ function renderVerdict(){
   v.innerHTML = '<b>' + head + '</b>　' + tail
     + '<span class="v-total">合計目安 ' + yen(totalNum()) + (state.iface ? ' ＋I/F' : '') + '</span>'
     + (state.sub === 'ns' ? '<span class="v-note">サブは販売終了のため合計に含まず</span>' : '');
-  document.getElementById('flowNote').textContent =
-    s.route === 'pass' ? (state.sub==='t5s' ? 'サブが低音を担当し、信号はフルレンジのままメインへ（音域分けなし）。' : 'サブ側は HIGH CUT で上を、メイン側は LOW CUT で下をカット（両方カットで音域分け）。')
+  var fn = s.route === 'pass' ? (state.sub==='t5s' ? 'サブが低音を担当し、信号はフルレンジのままメインへ（音域分けなし）。' : 'サブ側は HIGH CUT で上を、メイン側は LOW CUT で下をカット（両方カットで音域分け）。')
     : s.route === 'split' ? '分配器で2系統に分岐。両方にフルレンジが届く。'
     : 'サブはパッシブ型。分配 → パワーアンプ → サブの順。';
+  if (state.phone) fn += ' スマホ音はレシーバー → ミキサー経由でPC音と同時再生可（PCの電源OFFでもスマホだけ鳴らせます）。';
+  document.getElementById('flowNote').textContent = fn;
 }
 
 /* クロスオーバー点＝メインの実効下限。HS8Sは調整範囲80〜120Hzでクランプ */
@@ -444,6 +523,7 @@ function renderSpec(){
   var need = s.route==='pass' ? 'なし（パススルーのみ）'
            : s.route==='split' ? 'ZHA-4 ' + SPLIT.price
            : 'ZHA-4 ' + SPLIT.price + ' ＋ NX1000 ' + AMP.price;
+  if (state.phone) need = (s.route==='pass' ? '' : need + ' ＋ ') + 'BTA30 Pro ' + BTRX.price + ' ＋ CX4002 ' + MIXER.price;
   var rows = [
     ['接続方式', s.route==='pass' ? '直列パススルー（サブ → メイン）' : s.route==='split' ? '分配（ZHA-4）で分岐' : '分配 → パワーアンプ → サブ'],
     ['ローパス目安', lpf],
@@ -451,6 +531,12 @@ function renderSpec(){
     ['追加で必要', need],
     ['合計目安', yen(totalNum()) + (state.sub === 'ns' ? '（サブ除く）' : '') + (state.iface ? ' ＋ I/F ¥14,300〜18,000' : '')]
   ];
+  if (state.phone){
+    rows.splice(rows.length - 1, 0,
+      ['スマホ接続', '同時再生可：PC音とスマホ音をミキサーで混合し、各入力の音量つまみでバランス調整。有線はミキサーの空き入力に USB-C → 3.5mm（＋RCA変換）でも可'],
+      ['スマホ電源', 'PCの電源OFFでも使用可（ミキサーは電源不要／レシーバーはUSB ACアダプター給電でPCに依存しない）']);
+    rows[rows.length - 1][1] += '（スマホ接続一式込み）';
+  }
   document.getElementById('specTable').innerHTML =
     rows.map(function(r){ return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('');
 }
@@ -644,7 +730,7 @@ function detailFor(key){
   if (key === 'pc') return [prodBlock({ name:PC.name, img:PC.img, buy:'<span class="n-sale">現在使用中のPC</span>',
     rows:[['型番','PC-GD218ZZAU'],['形態','デスクトップタワー'],['接続','USB Type-C / 3.5mm'],['無線','Bluetooth 5.0 内蔵']] })];
   if (MAINS[key]){ var m = MAINS[key]; return [prodBlock({ name:m.name, img:m.img, buy:buyHTML(m),
-    note: m.perUnit ? '1本売りです。ステレオには2本必要（ペア ' + yen(m.priceNum) + '）。表示価格は1本の最安値。' : '',
+    note: m.note || '',
     rows:[['仕様', m.spec],['販売単位', m.way],['出力', m.power],['再生帯域', bandHTML(m)],['入力', m.input]] })]; }
   if (SUBS[key]){ var s = SUBS[key]; return [prodBlock({ name:s.name, img:s.img, buy:buyHTML(s),
     rows:[['仕様', s.spec],['接続方式', s.way],['音域分け', s.divide],['出力', s.power],['再生帯域', s.band],['入力', s.input]] })]; }
@@ -660,6 +746,13 @@ function detailFor(key){
       buy:buyHTML({ price:'¥18,000', shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/376376/' }),
       rows:[['入力','マイク/ライン コンボ ×2'],['ライン出力','TRSバランス ×2'],['接続','USB-C（24bit/192kHz）']] })
   ];
+  if (key === 'btrx') return [prodBlock({ name:BTRX.name, img:BTRX.img, buy:buyHTML(BTRX),
+    rows:[['役割','スマホの音をBluetoothで受けてRCAで出す'],['対応コーデック','受信：SBC / AAC / aptX / aptX HD / LDAC'],['出力','RCAアナログ（同軸・光デジタルもあり）'],['電源','USB Type-C（USB ACアダプター給電・PC不要）'],['DAC','ES9038Q2M']] })];
+  if (key === 'mixer') return [prodBlock({ name:MIXER.name, img:MIXER.img, buy:buyHTML(MIXER),
+    rows:[['役割','PC音とスマホ音を混ぜて同時再生'],['入力','RCAステレオ ×4（各入力に音量つまみ）'],['出力','RCAステレオ ×1'],['電源','不要（パッシブ）'],['注意','パッシブのため出力レベルは少し下がります']] })];
+  if (key === 'btkit') return [detailFor('btrx')[0], detailFor('mixer')[0]];
+  if (key === 'phone') return [prodBlock({ name:'スマホ', img:PHONE.img, buy:'<span class="n-sale">手持ちのスマホを使用（写真は Google Pixel 9a）</span>',
+    rows:[['接続','Bluetooth（LDAC／aptX対応機種だと高音質）'],['有線','USB-C → 3.5mmケーブルでミキサーの空き入力にも可'],['電源','スマホ本体のバッテリー（PCに依存しない）']] })];
   return [];
 }
 function openDetail(key){
