@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sdのページ置き場</title>
+<script>
+  (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
+</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="inner">
+    <a class="site-name" href="./">sd<span class="dot">.</span>pages</a>
+    <div class="head-links">
+      <a href="./">トップ</a>
+      <button id="themeBtn" type="button" aria-pressed="false">ダークモード</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <h1>ページ一覧</h1>
+  <p class="lede">作ったページの置き場。一覧は pages.js の定義から自動で出ます。</p>
+  <div class="page-list" id="pageList"></div>
+</main>
+<script src="assets/pages.js"></script>
+<script>
+  (function(){
+    var list=document.getElementById('pageList');
+    PAGES.forEach(function(p){
+      var a=document.createElement('a');
+      a.className='page-card'; a.href='pages/'+p.slug+'.html';
+      var t=document.createElement('div'); t.className='p-title'; t.textContent=p.title;
+      var d=document.createElement('div'); d.className='p-desc'; d.textContent=p.desc;
+      var dt=document.createElement('div'); dt.className='p-date'; dt.textContent=p.date;
+      a.appendChild(t); a.appendChild(d); a.appendChild(dt); list.appendChild(a);
+    });
+    var btn=document.getElementById('themeBtn');
+    function sync(){var dark=document.documentElement.dataset.theme==='dark';btn.textContent=dark?'ライトモード':'ダークモード';btn.setAttribute('aria-pressed',dark?'true':'false');}
+    btn.addEventListener('click',function(){document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';sync();});
+    sync();
+  })();
+</script>
+</body>
+</html>
