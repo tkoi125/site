@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="fill">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <script>
   (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
 </script>
-<link rel="stylesheet" href="../assets/site.css?v=20261203-1">
+<link rel="stylesheet" href="../assets/site.css?v=20261203-2">
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
@@ -31,6 +31,7 @@
 .band-legend .lg-frame{ display:inline-block; width:16px; height:9px; box-sizing:border-box; border:2px solid var(--ink2, #555c66); background:transparent; vertical-align:middle; margin-right:3px; }
 .band-axis{ position:relative; height:16px; font-size:10.5px; color:var(--ink2, #555c66); margin-left:60px; }
 .band-axis span{ position:absolute; transform:translateX(-50%); }
+.band-axis span:last-child{ transform:translateX(-100%); }
 .band-note{ font-size:13px; margin-top:4px; }
 .band-desc{ font-size:12px; color:var(--ink2, #555c66); margin-top:8px; line-height:1.6; }
 .band-note b{ color:var(--accent, #d6000f); }
@@ -196,11 +197,11 @@ var RECEIVERS = {
   elecom: { name:'エレコム LBT-AVWAR501BK', short:'LBT-AVWAR501BK', img:IMG+'lbt-avwar501bk.jpg',
             spec:'Bluetoothレシーバー / SBC・AAC / ACアダプター付属',
             price:'¥3,397', priceNum:3397, shop:'ANA Mall（ECカレント）', url:'https://anamall.ana.co.jp/shop/g/g0008-4549550123105/',
-            codec:'受信：SBC / AAC', out:'ステレオミニ（RCA変換ケーブル付属）', power:'ACアダプター付属（DC5V・PC不要）', powerShort:'付属のACアダプター給電' },
+            codec:'受信：SBC / AAC', codecShort:'SBC・AAC', quality:'SBC／AAC（AndroidはSBCで標準音質、iPhoneはAACで良好）', out:'ステレオミニ（RCA変換ケーブル付属）', power:'ACアダプター付属（DC5V・PC不要）', powerShort:'付属のACアダプター給電' },
   fiio:   { name:'FiiO BTA30 Pro', short:'BTA30 Pro', img:IMG+'bta30pro.jpg',
             spec:'Bluetoothレシーバー / LDAC・aptX HD対応 / RCA出力',
             price:'¥20,916', priceNum:20916, shop:'価格.com', url:'https://kakaku.com/item/K0001401353/',
-            codec:'受信：SBC / AAC / aptX / aptX HD / LDAC', out:'RCAアナログ（同軸・光デジタルもあり）', power:'USB Type-C（USB ACアダプター給電・PC不要）', powerShort:'USB ACアダプター給電', dac:'ES9038Q2M' }
+            codec:'受信：SBC / AAC / aptX / aptX HD / LDAC', codecShort:'LDAC対応', quality:'LDAC／aptX HD対応で最も高音質', out:'RCAアナログ（同軸・光デジタルもあり）', power:'USB Type-C（USB ACアダプター給電・PC不要）', powerShort:'USB ACアダプター給電', dac:'ES9038Q2M' }
 };
 var MIXERS = {
   linkfor: { name:'LiNKFOR CX4002', short:'CX4002', img:IMG+'cx4002.jpg',
@@ -279,7 +280,7 @@ function buildChoices(){
     var r = RECEIVERS[k], b = document.createElement('button');
     b.type='button'; b.className='choice'; b.dataset.kind='rx'; b.dataset.key=k;
     b.setAttribute('role','radio');
-    b.innerHTML = choiceHTML(r.img, r.name, r.price + '（' + r.shop + '）');
+    b.innerHTML = choiceHTML(r.img, r.name, r.price + '（' + r.shop + '） / ' + r.codecShort);
     b.addEventListener('click', function(){ setState({rx:k}); });
     rs.appendChild(choiceRow(b, 'btrx-' + k));
   });
@@ -567,7 +568,8 @@ function renderSpec(){
           : state.sub==='hs8s' ? 'カットはサブ背面のHIGH CUT／LOW CUTつまみで手動設定します（自動調整なし）。数値の目安はメインスピーカーの下限に合わせることです。'
           : state.sub==='ns' ? 'このサブはカットが130Hz固定で、つまみでは調整できません。'
           : 'このサブにはカット調整のつまみがありません。';
-  document.getElementById('specNote').textContent = specNote;
+  document.getElementById('specNote').textContent = specNote
+    + (phoneOn() ? ' コーデックの音質目安：SBC＜AAC＜aptX＜aptX HD＜LDAC（上ほど高音質、遅延は大きい傾向）。' : '');
   var need = s.route==='pass' ? 'なし（パススルーのみ）'
            : s.route==='split' ? 'ZHA-4 ' + SPLIT.price
            : 'ZHA-4 ' + SPLIT.price + ' ＋ NX1000 ' + AMP.price;
@@ -577,6 +579,7 @@ function renderSpec(){
     ['ローパス目安', lpf],
     ['音域分け', s.divide],
     ['追加で必要', need],
+    ['音質（Bluetoothコーデック）', phoneOn() ? curRx().quality : '―（有線のみ：劣化のないアナログ接続）'],
     ['合計目安', yen(totalNum()) + (state.sub === 'ns' ? '（サブ除く）' : '') + (state.iface ? ' ＋ I/F ¥14,300〜18,000' : '')]
   ];
   if (phoneOn()){
@@ -799,7 +802,7 @@ function detailFor(key){
       rows:[['入力','マイク/ライン コンボ ×2'],['ライン出力','TRSバランス ×2'],['接続','USB-C（24bit/192kHz）']] })
   ];
   if (key.indexOf('btrx-') === 0){ var r = RECEIVERS[key.slice(5)]; if (!r) return [];
-    var rrows = [['役割','スマホの音をBluetoothで受けてアナログで出す'],['対応コーデック', r.codec],['出力', r.out],['電源', r.power]];
+    var rrows = [['役割','スマホの音をBluetoothで受けてアナログで出す'],['対応コーデック', r.codec],['音質の目安', r.quality],['出力', r.out],['電源', r.power]];
     if (r.dac) rrows.push(['DAC', r.dac]);
     if (key === 'btrx-elecom') rrows.push(['その他','Bluetooth 5.0 / Class 1（見通し約20m）・NFC対応・受信専用']);
     return [prodBlock({ name:r.name, img:r.img, buy:buyHTML(r), rows:rrows })]; }

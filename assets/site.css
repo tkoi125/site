@@ -70,6 +70,37 @@ h2.sec{
   }
 }
 
+/* ワイド画面（スピーカー接続図のみ・html.fill）：
+   ページ全体を画面高さに固定し、文書自体はスクロールさせない。
+   左パネルと右本文をそれぞれ独立した overflow-y:auto コンテナにすることで、
+   左右どちらのスクロールも相手に一切影響しないようにする。 */
+@media (min-width:1100px){
+  html.fill{ scrollbar-gutter:auto; }
+  html.fill, html.fill body{ height:100%; }
+  html.fill body{ display:flex; flex-direction:column; overflow:hidden; }
+  html.fill .wrap{
+    flex:1 1 auto; min-height:0;
+    display:flex; flex-direction:column;
+  }
+  html.fill .layout{
+    flex:1 1 auto; min-height:0;
+    align-items:stretch;
+    grid-template-rows:minmax(0,1fr);
+  }
+  html.fill .sidebar{
+    position:static; max-height:none;
+    height:100%; min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  html.fill .layout > section{
+    height:100%; min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+}
+
 /* 選択ボタン */
 .sel-group{ margin-bottom:12px; }
 .sel-group:last-child{ margin-bottom:0; }
@@ -225,6 +256,7 @@ table.spec th{ background:var(--panel2); width:110px; font-weight:700; white-spa
 }
 .band-axis{ position:relative; height:16px; font-size:10.5px; color:var(--ink2); margin-left:60px; }
 .band-axis span{ position:absolute; transform:translateX(-50%); }
+.band-axis span:last-child{ transform:translateX(-100%); }
 .band-note{ font-size:13px; margin-top:4px; }
 .band-desc{ font-size:12px; color:var(--ink2); margin-top:8px; line-height:1.6; }
 .band-note b{ color:var(--accent); }
