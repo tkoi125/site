@@ -97,7 +97,7 @@ table.compare thead th.rowh{ z-index:2; }
           <div class="band-row">
             <div class="band-name">サブ</div>
             <div class="band-col">
-              <div class="band-labs" id="labsSub"><span class="band-lab sub" id="labSub0"></span><span class="band-lab sub" id="labSub1"></span></div>
+              <div class="band-labs" id="labsSub"><span class="band-lab sub" id="labSub0"></span><span class="band-lab sub" id="labSub1"></span><span class="band-lab sub" id="labSub2"></span></div>
               <div class="band-track">
                 <div class="band-range sub" id="rangeSub"><div class="band-fill sub" id="fillSub"></div></div>
                 <div class="band-overlap" id="barOverlap"></div>
@@ -460,7 +460,12 @@ function pos(f){ return (Math.log10(f) - Math.log10(20)) / (Math.log10(200) - Ma
 /* 境界ラベル：帯の境目の真上に数値を置く。2つが近接する場合は重ならないよう右へずらす */
 function setBandLabs(row, freqs){
   var box = document.getElementById('labs' + row);
-  var spans = [document.getElementById('lab' + row + '0'), document.getElementById('lab' + row + '1')];
+  var spans = [];
+  for (var si = 0; si < 4; si++){
+    var el = document.getElementById('lab' + row + si);
+    if (!el) break;
+    spans.push(el);
+  }
   var W = box.clientWidth || 1;
   var placed = [];
   freqs.forEach(function(f, i){
@@ -470,6 +475,11 @@ function setBandLabs(row, freqs){
     placed.push({ sp:sp, cx:pos(f) / 100 * W });
   });
   for (var i = freqs.length; i < spans.length; i++) spans[i].style.display = 'none';
+  if (placed.length){
+    /* 左端：最初のラベルが帯の左へはみ出さないよう寄せる */
+    var first = placed[0], minFirst = first.sp.offsetWidth / 2;
+    if (first.cx < minFirst) first.cx = minFirst;
+  }
   for (var k = 1; k < placed.length; k++){
     var prev = placed[k-1], cur = placed[k];
     var minCx = prev.cx + prev.sp.offsetWidth / 2 + 3 + cur.sp.offsetWidth / 2;
@@ -478,6 +488,8 @@ function setBandLabs(row, freqs){
   if (placed.length){
     var last = placed[placed.length - 1], maxCx = W - last.sp.offsetWidth / 2;
     if (last.cx > maxCx){ var back = last.cx - maxCx; placed.forEach(function(o){ o.cx -= back; }); }
+    var f0 = placed[0], minF0 = f0.sp.offsetWidth / 2;
+    if (f0.cx < minF0) f0.cx = minF0;
   }
   placed.forEach(function(o){ o.sp.style.left = (o.cx / W * 100) + '%'; });
 }
@@ -503,13 +515,13 @@ function renderBand(){
   rs.style.left = sStart + '%'; rs.style.width = sSpan + '%';
   var sfEnd = (pos(Math.min(subCut, s.high, 200)) - sStart) / sSpan * 100;
   fs.style.left = '0%'; fs.style.width = Math.max(0, Math.min(100, sfEnd)) + '%';
-  /* 境界ラベル：メイン＝再生開始（下限）と塗り開始、サブ＝塗り終了（カット）と再生終了。位置が一致する場合は1つだけ */
+  /* 境界ラベル：メイン＝再生開始（下限）と塗り開始、サブ＝再生開始（下限）・塗り終了（カット）・再生終了。位置が一致する場合は1つだけ */
   var mFreqs = [m.low];
   if (mainLow !== m.low) mFreqs.push(mainLow);
   setBandLabs('Main', mFreqs);
-  var sEndF = Math.min(s.high, 200), sCutF = Math.min(subCut, s.high, 200), sFreqs = [];
-  if (sCutF < sEndF){ sFreqs.push(sCutF); sFreqs.push(sEndF); }
-  else if (sEndF < 200) sFreqs.push(sEndF);
+  var sEndF = Math.min(s.high, 200), sCutF = Math.min(subCut, s.high, 200), sFreqs = [s.low];
+  if (sCutF > s.low && sCutF < sEndF) sFreqs.push(sCutF);
+  if (sEndF < 200 && sEndF > s.low && sFreqs.indexOf(sEndF) < 0) sFreqs.push(sEndF);
   setBandLabs('Sub', sFreqs);
   var oStart = Math.max(mainLow, s.low), oEnd = Math.min(200, subCut);
   var note = document.getElementById('bandNote');
