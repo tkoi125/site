@@ -52,28 +52,30 @@
       <p class="foot-note" id="flowNote"></p>
 
       <div class="panel">
-        <h2 class="sec">設定</h2>
-        <table class="spec" id="specTable"></table>
-      </div>
-
-      <div class="panel">
         <h2 class="sec">音域の被り</h2>
         <div class="band-wrap">
           <div class="band-row">
             <div class="band-name">メイン</div>
-            <div class="band-track"><div class="band-bar main" id="barMain"></div></div>
+            <div class="band-track"><div class="band-frame main" id="frameMain"></div><div class="band-bar main" id="barMain"></div></div>
           </div>
           <div class="band-row">
             <div class="band-name">サブ</div>
             <div class="band-track">
+              <div class="band-frame sub" id="frameSub"></div>
               <div class="band-bar sub" id="barSub"></div>
               <div class="band-overlap" id="barOverlap"></div>
             </div>
           </div>
           <div class="band-axis" id="bandAxis"></div>
+          <div class="band-legend"><span class="lg-fill"></span>塗り＝鳴る範囲　<span class="lg-frame"></span>枠だけ＝カットされて鳴らない範囲</div>
         </div>
         <p class="band-desc">グラフは各スピーカーが実際に鳴らす帯域です。サブが自分で鳴らすのはローパス以下の分だけなので、サブの帯は上で切れます。後ろのメインへ送る信号は別で、T5sは全帯域そのまま、HS8SはLOW CUTで下を切ってから送ります。</p>
         <div class="band-note" id="bandNote"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="sec">設定</h2>
+        <table class="spec" id="specTable"></table>
       </div>
 
       <div class="panel">
@@ -116,19 +118,19 @@ var MAINS = {
 };
 var SUBS = {
   t5s: { name:'Edifier T5s', img:IMG+'t5s.jpg', route:'pass',
-         spec:'アンプ内蔵 70W / 35Hz〜 / RCA入出力', low:35,
+         spec:'アンプ内蔵 70W / 35Hz〜 / RCA入出力', low:35, high:115,
          price:'¥17,262', priceNum:17262, shop:'価格.com', url:'https://kakaku.com/item/K0001712683/',
          way:'直列パススルー', divide:'不可', power:'70W', band:'35Hz〜', input:'RCA' },
   hs8s:{ name:'YAMAHA HS8S', img:IMG+'hs8s.jpg', route:'pass',
-         spec:'アンプ内蔵 150W / 22Hz〜 / 入力 XLR・フォンのみ', low:22,
+         spec:'アンプ内蔵 150W / 22Hz〜 / 入力 XLR・フォンのみ', low:22, high:160,
          price:'¥63,800', priceNum:63800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/184220/',
          way:'直列パススルー', divide:'可（HIGH CUT＋LOW CUT）', power:'150W', band:'22Hz〜', input:'XLR / フォン' },
   ns:  { name:'YAMAHA NS-SW210B', img:IMG+'ns-sw210b.jpg', route:'split',
-         spec:'アンプ内蔵 50W / 30Hz〜 / 入力 RCA 1系統のみ', low:30,
+         spec:'アンプ内蔵 50W / 30Hz〜 / 入力 RCA 1系統のみ', low:30, high:160,
          price:'販売終了', priceNum:0, shop:'', url:'',
          way:'分配が必要', divide:'不可', power:'50W', band:'30Hz〜', input:'RCA 1系統' },
   vxs: { name:'YAMAHA VXS10SW', img:IMG+'vxs10sw.jpg', route:'passive',
-         spec:'パッシブ / 45Hz〜 / ユーロブロック入力', low:45,
+         spec:'パッシブ / 45Hz〜 / ユーロブロック入力', low:45, high:250,
          price:'¥36,800', priceNum:36800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/204790/',
          way:'アンプ別途必要', divide:'不可', power:'パッシブ', band:'45Hz〜', input:'ユーロブロック' }
 };
@@ -304,10 +306,20 @@ function drawWires(){
   var d = '';
   d += '<path d="M ' + s.cx + ' ' + s.bottom + ' V ' + busY + '"/>';
   if (maxX - minX > 2) d += '<path d="M ' + minX + ' ' + busY + ' H ' + maxX + '"/>';
-  pts.forEach(function(p){ d += '<path d="M ' + p.cx + ' ' + busY + ' V ' + (p.top - 7) + '" marker-end="url(#wireHead)"/>'; });
-  svg.innerHTML = '<defs><marker id="wireHead" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">'
-    + '<path d="M0,0 L7.5,3.5 L0,7 Z" style="fill:var(--accent)"/></marker></defs>'
+  pts.forEach(function(p){ d += '<path d="M ' + p.cx + ' ' + busY + ' V ' + (p.top - 1) + '" marker-end="url(#wireHead)"/>'; });
+  svg.innerHTML = '<defs><marker id="wireHead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">'
+    + '<path d="M0,0 L10,4 L0,8 Z" style="fill:var(--accent)"/></marker></defs>'
     + '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5">' + d + '</g>';
+  /* ラベルはドロップ線の左脇（線と重ならない位置）へ配置する */
+  document.querySelectorAll('.branch-cell').forEach(function(c){
+    var label = c.querySelector('.branch-label');
+    var n = c.querySelector('.node');
+    if (!label || !n) return;
+    var cr = c.getBoundingClientRect(), nr = n.getBoundingClientRect();
+    var cxInCell = (nr.left + nr.right) / 2 - cr.left;
+    label.style.left = (cxInCell - 10) + 'px';
+    label.style.top = (nr.top - cr.top - 18) + 'px';
+  });
 }
 window.addEventListener('resize', drawWires);
 
@@ -398,7 +410,11 @@ function renderBand(){
   else if (state.sub === 'ns') subCut = 130;
   else subCut = 200;
   var bm = document.getElementById('barMain'), bs = document.getElementById('barSub'), bo = document.getElementById('barOverlap');
+  var fm = document.getElementById('frameMain'), fs = document.getElementById('frameSub');
+  /* 枠＝再生可能範囲全体（カット分は枠だけ）、塗り＝実際に鳴る範囲 */
+  fm.style.left = pos(m.low) + '%'; fm.style.width = (100 - pos(m.low)) + '%';
   bm.style.left = pos(mainLow) + '%'; bm.style.width = (100 - pos(mainLow)) + '%';
+  fs.style.left = pos(s.low) + '%'; fs.style.width = (pos(Math.min(s.high,200)) - pos(s.low)) + '%';
   bs.style.left = pos(s.low) + '%'; bs.style.width = (pos(Math.min(subCut,200)) - pos(s.low)) + '%';
   var oStart = Math.max(mainLow, s.low), oEnd = Math.min(200, subCut);
   var note = document.getElementById('bandNote');
