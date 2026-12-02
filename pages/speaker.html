@@ -46,6 +46,7 @@
       <div class="verdict" id="verdict"></div>
 
       <div class="diagram-box" id="diagramBox">
+        <svg class="wires" id="wires" aria-hidden="true"></svg>
         <div class="flow" id="flow"></div>
       </div>
       <p class="foot-note" id="flowNote"></p>
@@ -83,6 +84,13 @@
   </div>
 </main>
 
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="商品詳細">
+    <div class="modal-head"><span class="m-title">商品詳細</span><button class="modal-close" id="modalClose" type="button">閉じる ×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
 <script>
 /* ============ データ ============ */
 var IMG = '../assets/img/';
@@ -102,10 +110,10 @@ var SUBS = {
   hs8s:{ name:'YAMAHA HS8S', img:IMG+'hs8s.jpg', route:'pass',
          spec:'アンプ内蔵 150W / 22Hz〜 / 入力 XLR・フォンのみ', low:22,
          price:'¥63,800', priceNum:63800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/184220/',
-         way:'直列パススルー', divide:'可（LOW CUT）', power:'150W', band:'22Hz〜', input:'XLR / フォン' },
+         way:'直列パススルー', divide:'可（HIGH CUT＋LOW CUT）', power:'150W', band:'22Hz〜', input:'XLR / フォン' },
   ns:  { name:'YAMAHA NS-SW210B', img:IMG+'ns-sw210b.jpg', route:'split',
          spec:'アンプ内蔵 50W / 30Hz〜 / 入力 RCA 1系統のみ', low:30,
-         price:'中古 ¥17,500', priceNum:17500, shop:'ラクマ', url:'https://item.fril.jp/7fc5d7d1b41d24863874a98798db68f0',
+         price:'販売終了', priceNum:0, shop:'', url:'',
          way:'分配が必要', divide:'不可', power:'50W', band:'30Hz〜', input:'RCA 1系統' },
   vxs: { name:'YAMAHA VXS10SW', img:IMG+'vxs10sw.jpg', route:'passive',
          spec:'パッシブ / 45Hz〜 / ユーロブロック入力', low:45,
@@ -122,9 +130,23 @@ var PC = { name:'NEC LAVIE Direct DT', img:IMG+'lavie-dt.png',
 var state = { main:'at', sub:'t5s', iface:false };
 
 /* ============ 選択ボタン ============ */
-function choiceHTML(img, name, sub){
-  return (img ? '<img src="'+img+'" alt="">' : '')
-    + '<span><span class="c-name">'+name+'</span><span class="c-sub">'+sub+'</span></span>';
+function choiceHTML(img, name, sub, slash){
+  var pic = '';
+  if (img && slash) pic = '<span class="thumb slash"><img src="'+img+'" alt=""></span>';
+  else if (img) pic = '<img src="'+img+'" alt="">';
+  return pic + '<span><span class="c-name">'+name+'</span><span class="c-sub">'+sub+'</span></span>';
+}
+function choiceRow(btn, detailKey){
+  var row = document.createElement('div');
+  row.className = 'choice-row';
+  row.appendChild(btn);
+  if (detailKey){
+    var d = document.createElement('button');
+    d.type = 'button'; d.className = 'detail-btn'; d.textContent = '詳細';
+    d.addEventListener('click', function(){ openDetail(detailKey); });
+    row.appendChild(d);
+  }
+  return row;
 }
 function buildChoices(){
   var ms = document.getElementById('mainSel');
@@ -134,26 +156,26 @@ function buildChoices(){
     b.setAttribute('role','radio');
     b.innerHTML = choiceHTML(m.img, m.name, m.price + '（' + m.shop + '）');
     b.addEventListener('click', function(){ setState({main:k}); });
-    ms.appendChild(b);
+    ms.appendChild(choiceRow(b, k));
   });
   var ss = document.getElementById('subSel');
   Object.keys(SUBS).forEach(function(k){
     var s = SUBS[k], b = document.createElement('button');
     b.type='button'; b.className='choice'; b.dataset.kind='sub'; b.dataset.key=k;
     b.setAttribute('role','radio');
-    b.innerHTML = choiceHTML(s.img, s.name, s.way + ' / ' + s.price);
+    b.innerHTML = choiceHTML(s.img, s.name, s.way + ' / ' + (s.url ? s.price : '販売終了'));
     b.addEventListener('click', function(){ setState({sub:k}); });
-    ss.appendChild(b);
+    ss.appendChild(choiceRow(b, k));
   });
   var is = document.getElementById('ifSel');
-  [ {on:false, name:'無し', sub:'PCから直接つなぐ', img:null},
-    {on:true,  name:'有り（UR-MK3）', sub:'UR12 ¥14,300 / UR22 ¥18,000', img:IMG+'ur22mk3.jpg'} ].forEach(function(o){
+  [ {on:false, name:'無し', sub:'PCから直接つなぐ', img:IMG+'ur22mk3.jpg', slash:true, detail:null},
+    {on:true,  name:'有り（UR-MK3）', sub:'UR12 ¥14,300 / UR22 ¥18,000', img:IMG+'ur22mk3.jpg', slash:false, detail:'iface'} ].forEach(function(o){
     var b = document.createElement('button');
     b.type='button'; b.className='choice'; b.dataset.kind='iface'; b.dataset.on=o.on?'1':'0';
     b.setAttribute('role','radio');
-    b.innerHTML = choiceHTML(o.img, o.name, o.sub);
+    b.innerHTML = choiceHTML(o.img, o.name, o.sub, o.slash);
     b.addEventListener('click', function(){ setState({iface:o.on}); });
-    is.appendChild(b);
+    is.appendChild(choiceRow(b, o.detail));
   });
 }
 function syncChoices(){
@@ -166,20 +188,24 @@ function syncChoices(){
 }
 
 /* ============ 接続図 ============ */
+var DETAIL_OF_FLIP = { pc:'pc', iface:'iface', split:'zha4', amp:'nx1000' };
 function nodeHTML(flip, head, tag, img, name, spec, priceHTML, opt){
-  return '<div class="node'+(opt?' opt':'')+'" data-flip="'+flip+'">'
+  var detail = flip==='main' ? state.main : flip==='sub' ? state.sub : (DETAIL_OF_FLIP[flip] || flip);
+  return '<div class="node'+(opt?' opt':'')+'" data-flip="'+flip+'" data-detail="'+detail+'" role="button" tabindex="0" title="タップで詳細">'
     + '<div class="n-head"><span>'+head+'</span>'+(tag?'<span class="tag">'+tag+'</span>':'')+'</div>'
     + '<div class="n-photo"><img src="'+img+'" alt="'+name+'"></div>'
     + '<div class="n-body"><div class="n-name">'+name+'</div>'
     + '<div class="n-spec">'+spec+'</div>'
     + (priceHTML ? '<div class="n-price">'+priceHTML+'</div>' : '')
+    + '<div class="n-detail">詳細 ›</div>'
     + '</div></div>';
 }
 function priceHTML(d){
+  if (!d.url) return '<span class="n-sale">販売終了（新品の販売なし）</span>';
   return '<span class="price">'+d.price+'</span> <a href="'+d.url+'" target="_blank" rel="noopener">'+d.shop+'</a>';
 }
 function arrowHTML(label){
-  return '<div class="arrow">→<span class="a-label">'+label+'</span></div>';
+  return '<div class="arrow"><span class="a-shaft"><span class="a-line"></span><span class="a-head"></span></span><span class="a-label">'+label+'</span></div>';
 }
 function pcNode(){ return nodeHTML('pc','PC','使用中', PC.img, PC.name, PC.spec, ''); }
 function ifaceNode(){
@@ -221,8 +247,8 @@ function renderFlow(){
     h = '<div class="branch-wrap">'
       + '<div class="flow-row">' + head + '</div>'
       + '<div class="branch-cols">'
-      + '<div class="branch-cell"><div class="branch-label">系統1・メインへ（3.5mm）</div><div class="arrow-v">↓</div>' + mainNode() + '</div>'
-      + '<div class="branch-cell"><div class="branch-label">系統2・サブへ（3.5mm → RCA）</div><div class="arrow-v">↓</div>' + subCell + '</div>'
+      + '<div class="branch-cell"><div class="branch-label">系統1・メインへ（3.5mm）</div>' + mainNode() + '</div>'
+      + '<div class="branch-cell"><div class="branch-label">系統2・サブへ（3.5mm → RCA）</div>' + subCell + '</div>'
       + '</div></div>';
     f.innerHTML = h;
     return;
@@ -230,6 +256,42 @@ function renderFlow(){
   f.style.flexDirection = '';
   f.innerHTML = h;
 }
+
+/* ============ 分配の接続線（SVGで箱に接するよう描く） ============ */
+function drawWires(){
+  var svg = document.getElementById('wires');
+  var box = document.getElementById('diagramBox');
+  if (!svg || !box) return;
+  svg.setAttribute('viewBox', '0 0 ' + box.offsetWidth + ' ' + box.offsetHeight);
+  var split = document.querySelector('#flow [data-flip="split"]');
+  var nodes = [];
+  document.querySelectorAll('.branch-cell').forEach(function(c){
+    var n = c.querySelector('.node');
+    if (n) nodes.push(n);
+  });
+  if (!split || !nodes.length){ svg.innerHTML = ''; return; }
+  var br = box.getBoundingClientRect();
+  function rel(el){
+    var r = el.getBoundingClientRect();
+    return { cx:(r.left + r.right) / 2 - br.left, top:r.top - br.top, bottom:r.bottom - br.top };
+  }
+  var s = rel(split);
+  var headRow = split.closest('.flow-row');
+  var rowBottom = headRow ? headRow.getBoundingClientRect().bottom - br.top : s.bottom;
+  var busY = Math.max(s.bottom, rowBottom) + 15;
+  var pts = [];
+  nodes.forEach(function(n){ pts.push(rel(n)); });
+  var minX = s.cx, maxX = s.cx;
+  pts.forEach(function(p){ minX = Math.min(minX, p.cx); maxX = Math.max(maxX, p.cx); });
+  var d = '';
+  d += '<path d="M ' + s.cx + ' ' + s.bottom + ' V ' + busY + '"/>';
+  if (maxX - minX > 2) d += '<path d="M ' + minX + ' ' + busY + ' H ' + maxX + '"/>';
+  pts.forEach(function(p){ d += '<path d="M ' + p.cx + ' ' + busY + ' V ' + (p.top - 7) + '" marker-end="url(#wireHead)"/>'; });
+  svg.innerHTML = '<defs><marker id="wireHead" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">'
+    + '<path d="M0,0 L7.5,3.5 L0,7 Z" style="fill:var(--accent)"/></marker></defs>'
+    + '<g fill="none" style="stroke:var(--accent)" stroke-width="2.5">' + d + '</g>';
+}
+window.addEventListener('resize', drawWires);
 
 /* ============ FLIPモーフィング ============ */
 var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -276,14 +338,15 @@ function yen(n){ return '¥' + n.toLocaleString('ja-JP'); }
 function renderVerdict(){
   var s = SUBS[state.sub], v = document.getElementById('verdict'), cls = '', head = '', tail = '';
   if (state.sub === 't5s'){ cls='ok'; head='おすすめ'; tail='直列パススルー。分配なしで一番シンプル。'; }
-  else if (state.sub === 'hs8s'){ cls='warn'; head='音域分けできる本格派'; tail='LOW CUT付き。ただし高額で、接続はバランスのみ。'; }
-  else if (state.sub === 'ns'){ cls='warn'; head='可能・分配が必要'; tail='パススルーなし。販売終了品で中古のみ。'; }
+  else if (state.sub === 'hs8s'){ cls='warn'; head='音域分けできる本格派'; tail='HIGH CUT（サブ側）＋LOW CUT（メイン側）で両方カット。ただし高額で、接続はバランスのみ。'; }
+  else if (state.sub === 'ns'){ cls='warn'; head='可能・分配が必要'; tail='パススルーなし。販売終了品（新品の販売なし）。'; }
   else { cls='bad'; head='非推奨'; tail='パワーアンプ込みで総額約7万円コース。'; }
   v.className = 'verdict ' + cls;
   v.innerHTML = '<b>' + head + '</b>　' + tail
-    + '<span class="v-total">合計目安 ' + yen(totalNum()) + (state.iface ? ' ＋I/F' : '') + '</span>';
+    + '<span class="v-total">合計目安 ' + yen(totalNum()) + (state.iface ? ' ＋I/F' : '') + '</span>'
+    + (state.sub === 'ns' ? '<span class="v-note">サブは販売終了のため合計に含まず</span>' : '');
   document.getElementById('flowNote').textContent =
-    s.route === 'pass' ? (state.sub==='t5s' ? 'サブが低音を担当し、信号はフルレンジのままメインへ（音域分けなし）。' : 'サブの LOW CUT でメイン側の低音をカット（音域分けあり）。')
+    s.route === 'pass' ? (state.sub==='t5s' ? 'サブが低音を担当し、信号はフルレンジのままメインへ（音域分けなし）。' : 'サブ側は HIGH CUT で上を、メイン側は LOW CUT で下をカット（両方カットで音域分け）。')
     : s.route === 'split' ? '分配器で2系統に分岐。両方にフルレンジが届く。'
     : 'サブはパッシブ型。分配 → パワーアンプ → サブの順。';
 }
@@ -291,7 +354,7 @@ function renderVerdict(){
 function renderSpec(){
   var s = SUBS[state.sub], m = MAINS[state.main];
   var lpf = state.sub==='t5s' ? (state.main==='at' ? '100〜120Hz' : '80Hz前後')
-          : state.sub==='hs8s' ? 'HIGH CUT 80Hz / LOW CUT 80Hz'
+          : state.sub==='hs8s' ? 'サブ側 HIGH CUT 80Hz / メイン側 LOW CUT 80Hz'
           : state.sub==='ns' ? '固定130Hz（調整不可）' : 'なし（アンプ経由）';
   var need = s.route==='pass' ? 'なし（パススルーのみ）'
            : s.route==='split' ? 'ZHA-4 ' + SPLIT.price
@@ -299,9 +362,9 @@ function renderSpec(){
   var rows = [
     ['接続方式', s.route==='pass' ? '直列パススルー（サブ → メイン）' : s.route==='split' ? '分配（ZHA-4）で分岐' : '分配 → パワーアンプ → サブ'],
     ['ローパス目安', lpf],
-    ['音域分け', s.divide === '可（LOW CUT）' ? '可（LOW CUT）' : '不可'],
+    ['音域分け', s.divide],
     ['追加で必要', need],
-    ['合計目安', yen(totalNum()) + (state.iface ? ' ＋ I/F ¥14,300〜18,000' : '')]
+    ['合計目安', yen(totalNum()) + (state.sub === 'ns' ? '（サブ除く）' : '') + (state.iface ? ' ＋ I/F ¥14,300〜18,000' : '')]
   ];
   document.getElementById('specTable').innerHTML =
     rows.map(function(r){ return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('');
@@ -327,7 +390,7 @@ function renderBand(){
       + (state.sub==='ns' ? '固定130Hz' : state.sub==='vxs' ? 'カットなし' : 'カット ' + subCut + 'Hz') + '）';
   } else {
     bo.style.display = 'none';
-    note.innerHTML = '被り：<b>なし</b>（' + (state.sub==='hs8s' ? 'LOW CUTで分離' : 'ローパス ' + subCut + 'Hz 設定') + '）';
+    note.innerHTML = '被り：<b>なし</b>（' + (state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + subCut + 'Hz ＋ メイン側 LOW CUT ' + subCut + 'Hz で分離（メインの帯はLOW CUTから）' : 'ローパス ' + subCut + 'Hz 設定') + '）';
   }
 }
 function buildAxis(){
@@ -349,13 +412,13 @@ function renderCompare(){
     ['出力', function(s){ return s.power; }],
     ['再生帯域', function(s){ return s.band; }],
     ['入力', function(s){ return s.input; }],
-    ['最安値', function(s){ return '<span class="price">' + s.price + '</span><br><a href="' + s.url + '" target="_blank" rel="noopener">' + s.shop + '</a>'; }]
+    ['最安値', function(s){ return s.url ? '<span class="price">' + s.price + '</span><br><a href="' + s.url + '" target="_blank" rel="noopener">' + s.shop + '</a>' : '<span class="n-sale">販売終了<br>（新品の販売なし）</span>'; }]
   ];
   var h = '<thead><tr><th class="rowh"></th>' + keys.map(function(k){
-    return '<th data-col="' + k + '">' + SUBS[k].name + '</th>'; }).join('') + '</tr></thead><tbody>';
-  rows.forEach(function(r){
+    return '<th data-col="' + k + '" data-detail="' + k + '" title="タップで詳細">' + SUBS[k].name + '</th>'; }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function(r, ri){
     h += '<tr><th class="rowh">' + r[0] + '</th>' + keys.map(function(k){
-      return '<td data-col="' + k + '">' + r[1](SUBS[k]) + '</td>'; }).join('') + '</tr>';
+      return '<td data-col="' + k + '"' + (ri === 0 ? ' data-detail="' + k + '" title="タップで詳細"' : '') + '>' + r[1](SUBS[k]) + '</td>'; }).join('') + '</tr>';
   });
   h += '</tbody>';
   var t = document.getElementById('compareTable');
@@ -377,6 +440,7 @@ function renderAll(flipBefore){
       if (row && row.querySelectorAll('.node').length === 0 && row.classList.contains('flow-row')) row.remove();
     });
   }
+  drawWires();
   renderVerdict();
   renderSpec();
   renderBand();
@@ -388,6 +452,67 @@ function setState(patch){
   Object.keys(patch).forEach(function(k){ state[k] = patch[k]; });
   renderAll(before);
 }
+
+/* ============ 商品詳細モーダル ============ */
+function buyHTML(d){
+  if (!d) return '';
+  if (!d.url) return '<span class="n-sale">販売終了（新品の販売なし）</span>';
+  return '<span class="price">' + d.price + '</span><a class="m-buy" href="' + d.url + '" target="_blank" rel="noopener">' + d.shop + 'で見る</a>';
+}
+function prodBlock(o){
+  var rows = o.rows.map(function(r){ return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('');
+  return '<div class="m-prod"><div class="m-photo"><img src="' + o.img + '" alt="' + o.name + '"></div>'
+    + '<div class="m-name">' + o.name + '</div>'
+    + (o.note ? '<div class="m-note">' + o.note + '</div>' : '')
+    + '<table class="m-spec">' + rows + '</table>'
+    + '<div class="m-price">' + o.buy + '</div></div>';
+}
+function detailFor(key){
+  if (key === 'pc') return [prodBlock({ name:PC.name, img:PC.img, buy:'<span class="n-sale">現在使用中のPC</span>',
+    rows:[['型番','PC-GD218ZZAU'],['形態','デスクトップタワー'],['接続','USB Type-C / 3.5mm'],['無線','Bluetooth 5.0 内蔵']] })];
+  if (MAINS[key]){ var m = MAINS[key]; return [prodBlock({ name:m.name, img:m.img, buy:buyHTML(m),
+    rows:[['仕様', m.spec],['再生帯域', m.low + 'Hz〜']] })]; }
+  if (SUBS[key]){ var s = SUBS[key]; return [prodBlock({ name:s.name, img:s.img, buy:buyHTML(s),
+    rows:[['仕様', s.spec],['接続方式', s.way],['音域分け', s.divide],['出力', s.power],['再生帯域', s.band],['入力', s.input]] })]; }
+  if (key === 'zha4') return [prodBlock({ name:SPLIT.name, img:SPLIT.img, buy:buyHTML(SPLIT),
+    rows:[['仕様', SPLIT.spec],['入力','3.5mm ステレオ ×1'],['出力','3.5mm ステレオ ×4'],['役割','メインとサブへ分配']] })];
+  if (key === 'nx1000') return [prodBlock({ name:AMP.name, img:AMP.img, buy:buyHTML(AMP),
+    rows:[['仕様', AMP.spec],['出力','160W × 2（8Ω）'],['役割','パッシブサブ VXS10SW の駆動用']] })];
+  if (key === 'iface') return [
+    prodBlock({ name:'YAMAHA UR12MK3', img:IMG+'ur22mk3.jpg', note:'写真は同シリーズの UR22MK3',
+      buy:buyHTML({ price:'¥14,300', shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/376374/' }),
+      rows:[['入力','マイク/ライン コンボ ×1'],['ライン出力','TRSバランス ×2'],['接続','USB-C（24bit/192kHz）']] }),
+    prodBlock({ name:'YAMAHA UR22MK3', img:IMG+'ur22mk3.jpg',
+      buy:buyHTML({ price:'¥18,000', shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/376376/' }),
+      rows:[['入力','マイク/ライン コンボ ×2'],['ライン出力','TRSバランス ×2'],['接続','USB-C（24bit/192kHz）']] })
+  ];
+  return [];
+}
+function openDetail(key){
+  var blocks = detailFor(key);
+  if (!blocks.length) return;
+  document.getElementById('modalBody').innerHTML = blocks.join('');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeDetail(){ document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalClose').addEventListener('click', closeDetail);
+document.getElementById('modalOverlay').addEventListener('click', function(e){ if (e.target === this) closeDetail(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeDetail(); });
+document.getElementById('flow').addEventListener('click', function(e){
+  if (e.target.closest('a')) return;
+  var n = e.target.closest('[data-detail]');
+  if (n) openDetail(n.getAttribute('data-detail'));
+});
+document.getElementById('flow').addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  var n = e.target.closest('[data-detail]');
+  if (n){ e.preventDefault(); openDetail(n.getAttribute('data-detail')); }
+});
+document.getElementById('compareTable').addEventListener('click', function(e){
+  if (e.target.closest('a')) return;
+  var c = e.target.closest('[data-detail]');
+  if (c) openDetail(c.getAttribute('data-detail'));
+});
 
 /* テーマ切替 */
 (function(){
