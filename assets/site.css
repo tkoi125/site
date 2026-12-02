@@ -194,9 +194,14 @@ table.spec th{ background:var(--panel2); width:110px; font-weight:700; white-spa
 
 /* 音域図 */
 .band-wrap{ position:relative; margin:4px 0 2px; }
-.band-row{ display:flex; align-items:center; gap:8px; margin-bottom:5px; }
-.band-name{ width:52px; font-size:12px; font-weight:700; flex:none; text-align:right; }
-.band-track{ position:relative; flex:1; height:26px; background:var(--panel2); border:1px solid var(--line-soft); }
+.band-row{ display:flex; align-items:flex-start; gap:8px; margin-bottom:5px; }
+.band-name{ width:52px; font-size:12px; font-weight:700; flex:none; text-align:right; margin-top:17px; }
+.band-col{ flex:1; min-width:0; }
+.band-labs{ position:relative; height:13px; }
+.band-lab{ position:absolute; bottom:1px; transform:translateX(-50%); font-size:10px; font-weight:700; line-height:1; white-space:nowrap; display:none; transition:left .5s ease; }
+.band-lab.main{ color:#3b6ea5; }
+.band-lab.sub{ color:#c07f00; }
+.band-track{ position:relative; height:26px; background:var(--panel2); border:1px solid var(--line-soft); }
 .band-range{ position:absolute; top:2px; height:20px; box-sizing:border-box; border:2px solid; background:var(--panel); z-index:1; transition:left .5s ease, width .5s ease, border-color .35s; }
 .band-range.main{ border-color:#3b6ea5; }
 .band-range.sub{ border-color:#d98a00; }

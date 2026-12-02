@@ -11,9 +11,14 @@
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
-.band-row{ display:flex; align-items:center; gap:8px; margin-bottom:5px; }
-.band-name{ width:52px; font-size:12px; font-weight:700; flex:none; text-align:right; }
-.band-track{ position:relative; flex:1; height:26px; background:var(--panel2, #f0f1f4); border:1px solid var(--line-soft, #d8dce2); }
+.band-row{ display:flex; align-items:flex-start; gap:8px; margin-bottom:5px; }
+.band-name{ width:52px; font-size:12px; font-weight:700; flex:none; text-align:right; margin-top:17px; }
+.band-col{ flex:1; min-width:0; }
+.band-labs{ position:relative; height:13px; }
+.band-lab{ position:absolute; bottom:1px; transform:translateX(-50%); font-size:10px; font-weight:700; line-height:1; white-space:nowrap; display:none; transition:left .5s ease; }
+.band-lab.main{ color:#3b6ea5; }
+.band-lab.sub{ color:#c07f00; }
+.band-track{ position:relative; height:26px; background:var(--panel2, #f0f1f4); border:1px solid var(--line-soft, #d8dce2); }
 .band-range{ position:absolute; top:2px; height:20px; box-sizing:border-box; border:2px solid; background:var(--panel, #fff); z-index:1; transition:left .5s ease, width .5s ease, border-color .35s; }
 .band-range.main{ border-color:#3b6ea5; }
 .band-range.sub{ border-color:#d98a00; }
@@ -78,13 +83,19 @@
         <div class="band-wrap">
           <div class="band-row">
             <div class="band-name">メイン</div>
-            <div class="band-track"><div class="band-range main" id="rangeMain"><div class="band-fill main" id="fillMain"></div></div></div>
+            <div class="band-col">
+              <div class="band-labs" id="labsMain"><span class="band-lab main" id="labMain0"></span><span class="band-lab main" id="labMain1"></span></div>
+              <div class="band-track"><div class="band-range main" id="rangeMain"><div class="band-fill main" id="fillMain"></div></div></div>
+            </div>
           </div>
           <div class="band-row">
             <div class="band-name">サブ</div>
-            <div class="band-track">
-              <div class="band-range sub" id="rangeSub"><div class="band-fill sub" id="fillSub"></div></div>
-              <div class="band-overlap" id="barOverlap"></div>
+            <div class="band-col">
+              <div class="band-labs" id="labsSub"><span class="band-lab sub" id="labSub0"></span><span class="band-lab sub" id="labSub1"></span></div>
+              <div class="band-track">
+                <div class="band-range sub" id="rangeSub"><div class="band-fill sub" id="fillSub"></div></div>
+                <div class="band-overlap" id="barOverlap"></div>
+              </div>
             </div>
           </div>
           <div class="band-axis" id="bandAxis"></div>
@@ -440,6 +451,30 @@ function renderSpec(){
 
 /* 帯図：20〜200Hz 対数 */
 function pos(f){ return (Math.log10(f) - Math.log10(20)) / (Math.log10(200) - Math.log10(20)) * 100; }
+/* 境界ラベル：帯の境目の真上に数値を置く。2つが近接する場合は重ならないよう右へずらす */
+function setBandLabs(row, freqs){
+  var box = document.getElementById('labs' + row);
+  var spans = [document.getElementById('lab' + row + '0'), document.getElementById('lab' + row + '1')];
+  var W = box.clientWidth || 1;
+  var placed = [];
+  freqs.forEach(function(f, i){
+    var sp = spans[i]; if (!sp) return;
+    sp.textContent = f + 'Hz';
+    sp.style.display = 'block';
+    placed.push({ sp:sp, cx:pos(f) / 100 * W });
+  });
+  for (var i = freqs.length; i < spans.length; i++) spans[i].style.display = 'none';
+  for (var k = 1; k < placed.length; k++){
+    var prev = placed[k-1], cur = placed[k];
+    var minCx = prev.cx + prev.sp.offsetWidth / 2 + 3 + cur.sp.offsetWidth / 2;
+    if (cur.cx < minCx) cur.cx = minCx;
+  }
+  if (placed.length){
+    var last = placed[placed.length - 1], maxCx = W - last.sp.offsetWidth / 2;
+    if (last.cx > maxCx){ var back = last.cx - maxCx; placed.forEach(function(o){ o.cx -= back; }); }
+  }
+  placed.forEach(function(o){ o.sp.style.left = (o.cx / W * 100) + '%'; });
+}
 function renderBand(){
   var m = MAINS[state.main], s = SUBS[state.sub];
   document.getElementById('bandManual').textContent =
@@ -462,6 +497,14 @@ function renderBand(){
   rs.style.left = sStart + '%'; rs.style.width = sSpan + '%';
   var sfEnd = (pos(Math.min(subCut, s.high, 200)) - sStart) / sSpan * 100;
   fs.style.left = '0%'; fs.style.width = Math.max(0, Math.min(100, sfEnd)) + '%';
+  /* 境界ラベル：メイン＝再生開始（下限）と塗り開始、サブ＝塗り終了（カット）と再生終了。位置が一致する場合は1つだけ */
+  var mFreqs = [m.low];
+  if (mainLow !== m.low) mFreqs.push(mainLow);
+  setBandLabs('Main', mFreqs);
+  var sEndF = Math.min(s.high, 200), sCutF = Math.min(subCut, s.high, 200), sFreqs = [];
+  if (sCutF < sEndF){ sFreqs.push(sCutF); sFreqs.push(sEndF); }
+  else if (sEndF < 200) sFreqs.push(sEndF);
+  setBandLabs('Sub', sFreqs);
   var oStart = Math.max(mainLow, s.low), oEnd = Math.min(200, subCut);
   var note = document.getElementById('bandNote');
   if (oEnd - oStart > 0){
