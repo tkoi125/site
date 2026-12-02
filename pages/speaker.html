@@ -88,7 +88,7 @@
             </div>
           </div>
           <div class="band-axis" id="bandAxis"></div>
-          <div class="band-legend"><span class="lg-fill"></span>塗り＝鳴る範囲　<span class="lg-frame"></span>枠だけ＝カットされて鳴らない範囲</div>
+          <div class="band-legend"><span class="lg-fill"></span>塗り＝鳴る範囲　<span class="lg-frame"></span>枠だけ＝カットされて鳴らない範囲<span id="bandManual"></span></div>
         </div>
         <p class="band-desc">グラフは各スピーカーが実際に鳴らす帯域です。サブが自分で鳴らすのはローパス以下の分だけなので、サブの帯は上で切れます。後ろのメインへ送る信号は別で、T5sは全帯域そのまま、HS8SはLOW CUTで下を切ってから送ります。</p>
         <div class="band-note" id="bandNote"></div>
@@ -97,6 +97,7 @@
       <div class="panel">
         <h2 class="sec">設定</h2>
         <table class="spec" id="specTable"></table>
+        <p class="foot-note" id="specNote"></p>
       </div>
 
       <div class="panel">
@@ -411,9 +412,14 @@ function crossHz(){
 }
 function renderSpec(){
   var s = SUBS[state.sub], m = MAINS[state.main];
-  var lpf = state.sub==='t5s' ? crossHz() + 'Hz'
-          : state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + crossHz() + 'Hz / メイン側 LOW CUT ' + crossHz() + 'Hz'
+  var lpf = state.sub==='t5s' ? crossHz() + 'Hz（サブ背面のローパスつまみで手動設定）'
+          : state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + crossHz() + 'Hz / メイン側 LOW CUT ' + crossHz() + 'Hz（サブのつまみで手動設定）'
           : state.sub==='ns' ? '固定130Hz（調整不可）' : 'なし（アンプ経由）';
+  var specNote = state.sub==='t5s' ? 'カットはサブ背面のローパスつまみで手動設定します（自動調整なし）。数値の目安はメインスピーカーの下限に合わせることです。'
+          : state.sub==='hs8s' ? 'カットはサブ背面のHIGH CUT／LOW CUTつまみで手動設定します（自動調整なし）。数値の目安はメインスピーカーの下限に合わせることです。'
+          : state.sub==='ns' ? 'このサブはカットが130Hz固定で、つまみでは調整できません。'
+          : 'このサブにはカット調整のつまみがありません。';
+  document.getElementById('specNote').textContent = specNote;
   var need = s.route==='pass' ? 'なし（パススルーのみ）'
            : s.route==='split' ? 'ZHA-4 ' + SPLIT.price
            : 'ZHA-4 ' + SPLIT.price + ' ＋ NX1000 ' + AMP.price;
@@ -432,6 +438,9 @@ function renderSpec(){
 function pos(f){ return (Math.log10(f) - Math.log10(20)) / (Math.log10(200) - Math.log10(20)) * 100; }
 function renderBand(){
   var m = MAINS[state.main], s = SUBS[state.sub];
+  document.getElementById('bandManual').textContent =
+    (state.sub==='t5s' || state.sub==='hs8s') ? '　※カット位置はサブのつまみで手動設定'
+    : state.sub==='ns' ? '　※カット位置は130Hz固定（調整不可）' : '';
   var mainLow = m.low, subCut;
   if (state.sub === 't5s') subCut = crossHz();
   else if (state.sub === 'hs8s'){ subCut = crossHz(); mainLow = Math.max(mainLow, subCut); }
