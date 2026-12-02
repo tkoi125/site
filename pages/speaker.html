@@ -7,7 +7,7 @@
 <script>
   (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
 </script>
-<link rel="stylesheet" href="../assets/site.css?v=20261203-2">
+<link rel="stylesheet" href="../assets/site.css?v=20261203-3">
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
@@ -81,6 +81,18 @@ table.compare thead th.rowh{ z-index:2; }
           <div class="sel-title">ミキサー</div>
           <div id="mixerSel"></div>
         </div>
+      </div>
+      <div class="panel">
+        <h2 class="sec">最終音質</h2>
+        <div class="q-item">
+          <div class="q-head">PCから</div>
+          <div id="qPc"></div>
+        </div>
+        <div class="q-item">
+          <div class="q-head">スマホから</div>
+          <div id="qPhone"></div>
+        </div>
+        <p class="foot-note">間に挟む機器はすべてアナログ処理のみ（圧縮・再変換なし）なので、音質は変換点だけで決まります。機器が増える分ノイズは理論上わずかに増えますが、実用上は無視できる範囲です。</p>
       </div>
     </aside>
 
@@ -552,6 +564,53 @@ function renderVerdict(){
   document.getElementById('flowNote').textContent = fn;
 }
 
+/* ============ 最終音質（左パネル：選択に連動） ============ */
+function qLines(conv, route, verdict){
+  return '<div class="q-line"><b>変換点：</b>' + conv + '</div>'
+       + '<div class="q-line"><b>経路：</b>' + route + '</div>'
+       + '<div class="q-line"><b>評価：</b>' + verdict + '</div>';
+}
+/* ミキサー以降（またはPC／レシーバー直後）〜スピーカーまでの後段。すべてアナログ機器 */
+function midChain(){
+  var s = SUBS[state.sub];
+  if (s.route === 'pass') return [s.name + 'のパススルー'];
+  if (s.route === 'split') return ['ZOOM ZHA-4（分配器）'];
+  return ['ZOOM ZHA-4（分配器）', 'Behringer NX1000（パワーアンプ）'];
+}
+function routeText(devs){
+  var t = devs.join(' → ') + ' → スピーカー。すべてアナログ処理のみで、圧縮やデジタル再変換はしない';
+  if (phoneOn() && state.mixer === 'linkfor') t += '（パッシブミキサーのため音量は少し下がる）';
+  return t;
+}
+function renderQuality(){
+  /* PCから */
+  var conv = state.iface
+    ? 'UR-MK3のDAC（24bit/192kHz）でアナログ化'
+    : 'PC内蔵DAC（3.5mm出力）でアナログ化';
+  var devs = [];
+  if (phoneOn()) devs.push(curMixer().name + '（ミキサー）');
+  devs = devs.concat(midChain());
+  var verdict = state.iface
+    ? 'UR-MK3のDAC性能がそのまま最終音質。以降はアナログのまま劣化なく届く'
+    : '上限はPC内蔵DAC。挟んだ機器では落ちないので、底上げするならI/F追加が効く';
+  document.getElementById('qPc').innerHTML = qLines(conv, routeText(devs), verdict);
+  /* スマホから */
+  var qp = document.getElementById('qPhone');
+  if (!phoneOn()){
+    qp.innerHTML = '<div class="q-line">スマホ接続なし（レシーバー「無し」選択中）。</div>';
+    return;
+  }
+  var r = curRx();
+  var pconv = state.rx === 'fiio'
+    ? 'Bluetooth LDAC（最大990kbps）／aptX HDで伝送し、BTA30 Pro内蔵DAC（ES9038Q2M）でアナログ化'
+    : 'Bluetooth SBC／AAC（AndroidはSBC、iPhoneはAAC）で伝送し、' + r.short + '内蔵DACでアナログ化';
+  var pdevs = [curMixer().name + '（ミキサー）'].concat(midChain());
+  var pverdict = state.rx === 'fiio'
+    ? '上限はLDACでCD相当以上の音質。以降はアナログのまま届く'
+    : '上限はコーデック（Android＝SBCで標準音質、iPhone＝AACで良好）。以降はアナログのまま届く';
+  qp.innerHTML = qLines(pconv, routeText(pdevs), pverdict);
+}
+
 /* クロスオーバー点＝メインの実効下限。HS8Sは調整範囲80〜120Hzでクランプ */
 function crossHz(){
   var low = MAINS[state.main].low;
@@ -754,6 +813,7 @@ function renderAll(flipBefore){
   }
   drawWires();
   renderVerdict();
+  renderQuality();
   renderSpec();
   renderBand();
   renderMainCompare();
