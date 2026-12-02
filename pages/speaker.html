@@ -72,6 +72,7 @@
           </div>
           <div class="band-axis" id="bandAxis"></div>
         </div>
+        <p class="band-desc">グラフは各スピーカーが実際に鳴らす帯域です。サブが自分で鳴らすのはローパス以下の分だけなので、サブの帯は上で切れます。後ろのメインへ送る信号は別で、T5sは全帯域そのまま、HS8SはLOW CUTで下を切ってから送ります。</p>
         <div class="band-note" id="bandNote"></div>
       </div>
 
@@ -407,7 +408,7 @@ function renderBand(){
       + (state.sub==='ns' ? '固定130Hz' : state.sub==='vxs' ? 'カットなし' : 'カット ' + subCut + 'Hz') + '）';
   } else {
     bo.style.display = 'none';
-    note.innerHTML = '被り：<b>なし</b>（' + (state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + subCut + 'Hz ＋ メイン側 LOW CUT ' + subCut + 'Hz で分離（メインの帯はLOW CUTから）' : 'ローパス ' + subCut + 'Hz 設定') + '）';
+    note.innerHTML = '被り：<b>なし</b>（' + (state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + subCut + 'Hz ＋ メイン側 LOW CUT ' + subCut + 'Hz で分離' + (mainLow > subCut ? '。メインは本体の下限 ' + m.low + 'Hz から鳴る' : '（メインの帯はLOW CUTから）') : 'ローパス ' + subCut + 'Hz 設定') + '）';
   }
 }
 function buildAxis(){

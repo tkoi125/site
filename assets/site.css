@@ -200,6 +200,7 @@ table.spec th{ background:var(--panel2); width:110px; font-weight:700; white-spa
 .band-axis{ position:relative; height:16px; font-size:10.5px; color:var(--ink2); margin-left:60px; }
 .band-axis span{ position:absolute; transform:translateX(-50%); }
 .band-note{ font-size:13px; margin-top:4px; }
+.band-desc{ font-size:12px; color:var(--ink2); margin-top:8px; line-height:1.6; }
 .band-note b{ color:var(--accent); }
 
 /* 比較表 */
