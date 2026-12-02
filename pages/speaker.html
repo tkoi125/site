@@ -368,6 +368,14 @@ function renderCompare(){
 function renderAll(flipBefore){
   syncChoices();
   renderFlow();
+  if (!state.iface){
+    /* 「なし」のときは I/F ノードが残らないよう明示的に除去する */
+    document.querySelectorAll('#flow [data-flip="iface"]').forEach(function(el){
+      var row = el.parentElement;
+      el.remove();
+      if (row && row.querySelectorAll('.node').length === 0 && row.classList.contains('flow-row')) row.remove();
+    });
+  }
   renderVerdict();
   renderSpec();
   renderBand();
