@@ -229,6 +229,7 @@ table.compare thead th{ background:var(--panel2); }
 table.compare th.rowh{ background:var(--panel2); width:86px; white-space:nowrap; }
 table.compare td.sel, table.compare thead th.sel{ background:var(--accent-soft); }
 table.compare img{ width:64px; height:52px; object-fit:contain; background:#fff; border:1px solid var(--line-soft); display:block; }
+.band-sub{ display:block; font-size:11px; color:var(--ink2); font-weight:400; }
 table.compare th[data-detail], table.compare td[data-detail]{ cursor:pointer; }
 table.compare th[data-detail]:hover{ color:var(--accent); }
 .foot-note{ font-size:11px; color:var(--ink2); margin-top:6px; }

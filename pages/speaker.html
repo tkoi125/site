@@ -7,7 +7,7 @@
 <script>
   (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
 </script>
-<link rel="stylesheet" href="../assets/site.css?v=20261202-2">
+<link rel="stylesheet" href="../assets/site.css?v=20261202-3">
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
@@ -34,6 +34,7 @@
 .band-note{ font-size:13px; margin-top:4px; }
 .band-desc{ font-size:12px; color:var(--ink2, #555c66); margin-top:8px; line-height:1.6; }
 .band-note b{ color:var(--accent, #d6000f); }
+.band-sub{ display:block; font-size:11px; color:var(--ink2, #555c66); font-weight:400; }
 </style>
 </head>
 <body>
@@ -141,13 +142,13 @@ var MAINS = {
          price:'¥3,960', priceNum:3960, shop:'価格.com', url:'https://kakaku.com/item/K0001399545/',
          way:'ペア', power:'最大4.0W', band:'100Hz〜', input:'3.5mm（コード固定）' },
   hs4: { name:'YAMAHA HS4W（ペア）', img:IMG+'hs4w.jpg', badge:'',
-         spec:'60Hz〜 / 入力 XLR・フォン・RCA・ミニ', low:80,
+         spec:'83Hz〜（-3dB）/ 入力 XLR・フォン・RCA・ミニ', low:80,
          price:'¥38,500', priceNum:38500, shop:'ヨドバシ.com', url:'https://www.yodobashi.com/product/100000001008178350/',
-         way:'ペア', power:'26W＋26W', band:'60Hz〜', input:'XLR・フォン / RCA / ミニ' },
+         way:'ペア', power:'26W＋26W', band:'83Hz〜（-3dB）', bandSub:'60Hz〜（-10dB）', input:'XLR・フォン / RCA / ミニ' },
   hs5: { name:'YAMAHA HS5（1本）', img:IMG+'hs5.jpg', badge:'',
          spec:'出力70W / 74Hzから / 入力 XLR・フォン（バランスのみ）', low:74,
          price:'¥19,250', priceNum:38500, perUnit:true, shop:'ヤマハ公式ストア', url:'https://sheetmusic.jp.yamaha.com/products/4957812532921',
-         way:'1本売り', power:'70W（1本）', band:'74Hz〜（-3dB）', input:'XLR・フォン（バランス）' }
+         way:'1本売り', power:'70W（1本）', band:'74Hz〜（-3dB）', bandSub:'54Hz〜（-10dB）', input:'XLR・フォン（バランス）' }
 };
 var SUBS = {
   t5s: { name:'Edifier T5s', img:IMG+'t5s.jpg', route:'pass',
@@ -525,6 +526,11 @@ function buildAxis(){
   });
 }
 
+/* 再生帯域：-3dBを主に、-10dBを小さく併記（基準を揃えて比較できるように） */
+function bandHTML(d){
+  return d.band + (d.bandSub ? '<span class="band-sub">' + d.bandSub + '</span>' : '');
+}
+
 /* ============ 比較表 ============ */
 function renderCompare(){
   var keys = Object.keys(SUBS);
@@ -558,7 +564,7 @@ function renderMainCompare(){
     ['', function(m){ return '<img src="' + m.img + '" alt="' + m.name + '">'; }],
     ['販売単位', function(m){ return m.way; }],
     ['出力', function(m){ return m.power; }],
-    ['再生帯域', function(m){ return m.band; }],
+    ['再生帯域', function(m){ return bandHTML(m); }],
     ['入力', function(m){ return m.input; }],
     ['最安値', function(m){ return priceHTML(m); }]
   ];
@@ -622,7 +628,7 @@ function detailFor(key){
     rows:[['型番','PC-GD218ZZAU'],['形態','デスクトップタワー'],['接続','USB Type-C / 3.5mm'],['無線','Bluetooth 5.0 内蔵']] })];
   if (MAINS[key]){ var m = MAINS[key]; return [prodBlock({ name:m.name, img:m.img, buy:buyHTML(m),
     note: m.perUnit ? '1本売りです。ステレオには2本必要（ペア ' + yen(m.priceNum) + '）。表示価格は1本の最安値。' : '',
-    rows:[['仕様', m.spec],['販売単位', m.way],['出力', m.power],['再生帯域', m.band],['入力', m.input]] })]; }
+    rows:[['仕様', m.spec],['販売単位', m.way],['出力', m.power],['再生帯域', bandHTML(m)],['入力', m.input]] })]; }
   if (SUBS[key]){ var s = SUBS[key]; return [prodBlock({ name:s.name, img:s.img, buy:buyHTML(s),
     rows:[['仕様', s.spec],['接続方式', s.way],['音域分け', s.divide],['出力', s.power],['再生帯域', s.band],['入力', s.input]] })]; }
   if (key === 'zha4') return [prodBlock({ name:SPLIT.name, img:SPLIT.img, buy:buyHTML(SPLIT),
