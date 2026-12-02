@@ -142,19 +142,23 @@ var SUBS = {
   t5s: { name:'Edifier T5s', img:IMG+'t5s.jpg', route:'pass',
          spec:'アンプ内蔵 70W / 35Hz〜 / RCA入出力', low:35, high:115,
          price:'¥17,262', priceNum:17262, shop:'価格.com', url:'https://kakaku.com/item/K0001712683/',
-         way:'直列パススルー', divide:'不可', power:'70W', band:'35Hz〜', input:'RCA' },
+         way:'直列パススルー', divide:'不可', power:'70W', band:'35Hz〜', input:'RCA',
+         knob:'ローパス 30〜160Hz・無段階' },
   hs8s:{ name:'YAMAHA HS8S', img:IMG+'hs8s.jpg', route:'pass',
          spec:'アンプ内蔵 150W / 22Hz〜 / 入力 XLR・フォンのみ', low:22, high:160,
          price:'¥63,800', priceNum:63800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/184220/',
-         way:'直列パススルー', divide:'可（HIGH CUT＋LOW CUT）', power:'150W', band:'22Hz〜', input:'XLR / フォン' },
+         way:'直列パススルー', divide:'可（HIGH CUT＋LOW CUT）', power:'150W', band:'22Hz〜', input:'XLR / フォン',
+         knob:'HIGH CUT／LOW CUT 各80〜120Hz・無段階（中央クリック＝100Hz）' },
   ns:  { name:'YAMAHA NS-SW210B', img:IMG+'ns-sw210b.jpg', route:'split',
          spec:'アンプ内蔵 50W / 30Hz〜 / 入力 RCA 1系統のみ', low:30, high:160,
          price:'販売終了', priceNum:0, shop:'', url:'',
-         way:'分配が必要', divide:'不可', power:'50W', band:'30Hz〜', input:'RCA 1系統' },
+         way:'分配が必要', divide:'不可', power:'50W', band:'30Hz〜', input:'RCA 1系統',
+         knob:'なし（130Hz固定）' },
   vxs: { name:'YAMAHA VXS10SW', img:IMG+'vxs10sw.jpg', route:'passive',
          spec:'パッシブ / 45Hz〜 / ユーロブロック入力', low:45, high:250,
          price:'¥36,800', priceNum:36800, shop:'サウンドハウス', url:'https://www.soundhouse.co.jp/products/detail/item/204790/',
-         way:'アンプ別途必要', divide:'不可', power:'パッシブ', band:'45Hz〜', input:'ユーロブロック' }
+         way:'アンプ別途必要', divide:'不可', power:'パッシブ', band:'45Hz〜', input:'ユーロブロック',
+         knob:'なし' }
 };
 var SPLIT = { name:'ZOOM ZHA-4', img:IMG+'zha-4.png', spec:'1入力 → 4出力 / 各音量・ミュート',
               price:'¥10,570', priceNum:10570, shop:'ヨドバシ.com', url:'https://www.yodobashi.com/product/100000001007498875/' };
@@ -412,8 +416,8 @@ function crossHz(){
 }
 function renderSpec(){
   var s = SUBS[state.sub], m = MAINS[state.main];
-  var lpf = state.sub==='t5s' ? crossHz() + 'Hz（サブ背面のローパスつまみで手動設定）'
-          : state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + crossHz() + 'Hz / メイン側 LOW CUT ' + crossHz() + 'Hz（サブのつまみで手動設定）'
+  var lpf = state.sub==='t5s' ? crossHz() + 'Hz（ローパスつまみで手動設定／30〜160Hz・無段階）'
+          : state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + crossHz() + 'Hz / メイン側 LOW CUT ' + crossHz() + 'Hz（つまみで手動設定／各80〜120Hz・無段階、中央クリック＝100Hz）'
           : state.sub==='ns' ? '固定130Hz（調整不可）' : 'なし（アンプ経由）';
   var specNote = state.sub==='t5s' ? 'カットはサブ背面のローパスつまみで手動設定します（自動調整なし）。数値の目安はメインスピーカーの下限に合わせることです。'
           : state.sub==='hs8s' ? 'カットはサブ背面のHIGH CUT／LOW CUTつまみで手動設定します（自動調整なし）。数値の目安はメインスピーカーの下限に合わせることです。'
@@ -485,6 +489,7 @@ function renderCompare(){
     ['', function(s){ return '<img src="' + s.img + '" alt="' + s.name + '">'; }],
     ['方式', function(s){ return s.way; }],
     ['音域分け', function(s){ return s.divide; }],
+    ['カットつまみ', function(s){ return s.knob; }],
     ['出力', function(s){ return s.power; }],
     ['再生帯域', function(s){ return s.band; }],
     ['入力', function(s){ return s.input; }],
