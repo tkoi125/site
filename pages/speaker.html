@@ -123,7 +123,8 @@ var state = { main:'at', sub:'t5s', iface:false };
 
 /* ============ 選択ボタン ============ */
 function choiceHTML(img, name, sub){
-  return '<img src="'+img+'" alt=""><span><span class="c-name">'+name+'</span><span class="c-sub">'+sub+'</span></span>';
+  return (img ? '<img src="'+img+'" alt="">' : '')
+    + '<span><span class="c-name">'+name+'</span><span class="c-sub">'+sub+'</span></span>';
 }
 function buildChoices(){
   var ms = document.getElementById('mainSel');
@@ -145,7 +146,7 @@ function buildChoices(){
     ss.appendChild(b);
   });
   var is = document.getElementById('ifSel');
-  [ {on:false, name:'無し', sub:'PCから直接つなぐ', img:IMG+'lavie-dt.png'},
+  [ {on:false, name:'無し', sub:'PCから直接つなぐ', img:null},
     {on:true,  name:'有り（UR-MK3）', sub:'UR12 ¥14,300 / UR22 ¥18,000', img:IMG+'ur22mk3.jpg'} ].forEach(function(o){
     var b = document.createElement('button');
     b.type='button'; b.className='choice'; b.dataset.kind='iface'; b.dataset.on=o.on?'1':'0';
