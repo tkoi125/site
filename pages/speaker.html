@@ -402,10 +402,17 @@ function renderVerdict(){
     : 'サブはパッシブ型。分配 → パワーアンプ → サブの順。';
 }
 
+/* クロスオーバー点＝メインの実効下限。HS8Sは調整範囲80〜120Hzでクランプ */
+function crossHz(){
+  var low = MAINS[state.main].low;
+  if (state.sub === 't5s') return low;
+  if (state.sub === 'hs8s') return Math.min(120, Math.max(80, low));
+  return null;
+}
 function renderSpec(){
   var s = SUBS[state.sub], m = MAINS[state.main];
-  var lpf = state.sub==='t5s' ? (state.main==='at' ? '100〜120Hz' : '80Hz前後')
-          : state.sub==='hs8s' ? 'サブ側 HIGH CUT 80Hz / メイン側 LOW CUT 80Hz'
+  var lpf = state.sub==='t5s' ? crossHz() + 'Hz'
+          : state.sub==='hs8s' ? 'サブ側 HIGH CUT ' + crossHz() + 'Hz / メイン側 LOW CUT ' + crossHz() + 'Hz'
           : state.sub==='ns' ? '固定130Hz（調整不可）' : 'なし（アンプ経由）';
   var need = s.route==='pass' ? 'なし（パススルーのみ）'
            : s.route==='split' ? 'ZHA-4 ' + SPLIT.price
@@ -426,8 +433,8 @@ function pos(f){ return (Math.log10(f) - Math.log10(20)) / (Math.log10(200) - Ma
 function renderBand(){
   var m = MAINS[state.main], s = SUBS[state.sub];
   var mainLow = m.low, subCut;
-  if (state.sub === 't5s') subCut = state.main === 'at' ? 110 : 80;
-  else if (state.sub === 'hs8s'){ subCut = 80; mainLow = Math.max(mainLow, 80); }
+  if (state.sub === 't5s') subCut = crossHz();
+  else if (state.sub === 'hs8s'){ subCut = crossHz(); mainLow = Math.max(mainLow, subCut); }
   else if (state.sub === 'ns') subCut = 130;
   else subCut = 200;
   var rm = document.getElementById('rangeMain'), fm = document.getElementById('fillMain');
