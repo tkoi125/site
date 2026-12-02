@@ -56,13 +56,12 @@
         <div class="band-wrap">
           <div class="band-row">
             <div class="band-name">メイン</div>
-            <div class="band-track"><div class="band-frame main" id="frameMain"></div><div class="band-bar main" id="barMain"></div></div>
+            <div class="band-track"><div class="band-range main" id="rangeMain"><div class="band-fill main" id="fillMain"></div></div></div>
           </div>
           <div class="band-row">
             <div class="band-name">サブ</div>
             <div class="band-track">
-              <div class="band-frame sub" id="frameSub"></div>
-              <div class="band-bar sub" id="barSub"></div>
+              <div class="band-range sub" id="rangeSub"><div class="band-fill sub" id="fillSub"></div></div>
               <div class="band-overlap" id="barOverlap"></div>
             </div>
           </div>
@@ -409,13 +408,18 @@ function renderBand(){
   else if (state.sub === 'hs8s'){ subCut = 80; mainLow = Math.max(mainLow, 80); }
   else if (state.sub === 'ns') subCut = 130;
   else subCut = 200;
-  var bm = document.getElementById('barMain'), bs = document.getElementById('barSub'), bo = document.getElementById('barOverlap');
-  var fm = document.getElementById('frameMain'), fs = document.getElementById('frameSub');
-  /* 枠＝再生可能範囲全体（カット分は枠だけ）、塗り＝実際に鳴る範囲 */
-  fm.style.left = pos(m.low) + '%'; fm.style.width = (100 - pos(m.low)) + '%';
-  bm.style.left = pos(mainLow) + '%'; bm.style.width = (100 - pos(mainLow)) + '%';
-  fs.style.left = pos(s.low) + '%'; fs.style.width = (pos(Math.min(s.high,200)) - pos(s.low)) + '%';
-  bs.style.left = pos(s.low) + '%'; bs.style.width = (pos(Math.min(subCut,200)) - pos(s.low)) + '%';
+  var rm = document.getElementById('rangeMain'), fm = document.getElementById('fillMain');
+  var rs = document.getElementById('rangeSub'), fs = document.getElementById('fillSub');
+  var bo = document.getElementById('barOverlap');
+  /* 帯＝再生可能範囲そのもの。帯の中で実際に鳴る部分だけを塗り、カット分は帯の内側が抜けたまま（枠だけ） */
+  var mStart = pos(m.low), mSpan = 100 - mStart;
+  rm.style.left = mStart + '%'; rm.style.width = mSpan + '%';
+  var mfStart = (pos(mainLow) - mStart) / mSpan * 100;
+  fm.style.left = mfStart + '%'; fm.style.width = (100 - mfStart) + '%';
+  var sStart = pos(s.low), sEnd = pos(Math.min(s.high, 200)), sSpan = sEnd - sStart;
+  rs.style.left = sStart + '%'; rs.style.width = sSpan + '%';
+  var sfEnd = (pos(Math.min(subCut, s.high, 200)) - sStart) / sSpan * 100;
+  fs.style.left = '0%'; fs.style.width = Math.max(0, Math.min(100, sfEnd)) + '%';
   var oStart = Math.max(mainLow, s.low), oEnd = Math.min(200, subCut);
   var note = document.getElementById('bandNote');
   if (oEnd - oStart > 0){
