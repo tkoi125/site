@@ -223,10 +223,14 @@ table.spec th{ background:var(--panel2); width:110px; font-weight:700; white-spa
 .band-note b{ color:var(--accent); }
 
 /* 比較表 */
+.table-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
+.table-scroll table.compare{ min-width:560px; }
+.table-scroll #mainCompareTable{ min-width:480px; }
 table.compare{ border-collapse:collapse; width:100%; font-size:12.5px; }
 table.compare th, table.compare td{ border:1px solid var(--line-soft); padding:4px 8px; text-align:left; }
 table.compare thead th{ background:var(--panel2); }
-table.compare th.rowh{ background:var(--panel2); width:86px; white-space:nowrap; }
+table.compare th.rowh{ background:var(--panel2); width:86px; white-space:nowrap; position:sticky; left:0; z-index:1; }
+table.compare thead th.rowh{ z-index:2; }
 table.compare td.sel, table.compare thead th.sel{ background:var(--accent-soft); }
 table.compare img{ width:64px; height:52px; object-fit:contain; background:#fff; border:1px solid var(--line-soft); display:block; }
 .band-sub{ display:block; font-size:11px; color:var(--ink2); font-weight:400; }

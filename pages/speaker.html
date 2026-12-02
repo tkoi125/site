@@ -7,7 +7,7 @@
 <script>
   (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
 </script>
-<link rel="stylesheet" href="../assets/site.css?v=20261202-3">
+<link rel="stylesheet" href="../assets/site.css?v=20261202-4">
 <style>
 /* 音域グラフの必須スタイル：古いsite.cssがキャッシュに残っていても棒が消えないよう、同じ内容をページ側にも持つ */
 .band-wrap{ position:relative; margin:4px 0 2px; }
@@ -35,6 +35,11 @@
 .band-desc{ font-size:12px; color:var(--ink2, #555c66); margin-top:8px; line-height:1.6; }
 .band-note b{ color:var(--accent, #d6000f); }
 .band-sub{ display:block; font-size:11px; color:var(--ink2, #555c66); font-weight:400; }
+.table-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
+.table-scroll table.compare{ min-width:560px; }
+.table-scroll #mainCompareTable{ min-width:480px; }
+table.compare th.rowh{ position:sticky; left:0; z-index:1; }
+table.compare thead th.rowh{ z-index:2; }
 </style>
 </head>
 <body>
@@ -108,18 +113,18 @@
 
       <div class="panel">
         <h2 class="sec">設定</h2>
-        <table class="spec" id="specTable"></table>
+        <div class="table-scroll"><table class="spec" id="specTable"></table></div>
         <p class="foot-note" id="specNote"></p>
       </div>
 
       <div class="panel">
         <h2 class="sec">メイン比較</h2>
-        <table class="compare" id="mainCompareTable"></table>
+        <div class="table-scroll"><table class="compare" id="mainCompareTable"></table></div>
       </div>
 
       <div class="panel">
         <h2 class="sec">サブ比較</h2>
-        <table class="compare" id="compareTable"></table>
+        <div class="table-scroll"><table class="compare" id="compareTable"></table></div>
         <p class="foot-note">価格は 2026-12-02 確認。リンクは新しいタブで開きます。</p>
       </div>
     </section>
