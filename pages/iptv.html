@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPTVプレイリスト | sd.pages</title>
+<script>
+  (function(){var t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;})();
+</script>
+<link rel="stylesheet" href="../assets/site.css?v=20261203-3">
+<style>
+  .iptv-layout{ display:flex; flex-direction:column; gap:10px; }
+  @media (min-width:1100px){ .iptv-layout{ display:grid; grid-template-columns:300px 1fr; align-items:start; } .iptv-layout>*{ min-width:0; } }
+  video{ width:100%; aspect-ratio:16/9; background:#000; display:block; }
+  .now{ font-weight:700; font-size:15px; margin:6px 0 2px; word-break:break-all; }
+  .status{ font-size:12px; color:var(--ink2); margin:2px 0 0; word-break:break-all; }
+  .status.err{ color:var(--bad); font-weight:700; }
+  .ch-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:8px; margin-top:8px; }
+  .ch{
+    display:flex; align-items:center; gap:8px; padding:6px; cursor:pointer; text-align:left;
+    background:var(--panel); color:var(--ink); border:1px solid var(--line-soft); font-size:12.5px; min-width:0;
+  }
+  .ch:hover{ border-color:var(--accent); }
+  .ch.playing{ border:2px solid var(--accent); background:var(--accent-soft); padding:5px; }
+  .ch img{ width:44px; height:32px; object-fit:contain; background:#fff; border:1px solid var(--line-soft); flex:none; }
+  .ch .ch-name{ font-weight:700; line-height:1.25; word-break:break-all; }
+  .ch .ch-group{ font-size:10.5px; color:var(--ink2); line-height:1.25; word-break:break-all; }
+  .txt{
+    width:100%; box-sizing:border-box; padding:6px 8px; margin-bottom:6px;
+    background:var(--panel); color:var(--ink); border:1px solid var(--line-soft); font-size:13px;
+  }
+  .go{
+    width:100%; padding:6px; cursor:pointer; font-weight:700;
+    background:var(--accent); color:#fff; border:1px solid var(--accent); font-size:13px;
+  }
+  select.txt{ margin-bottom:0; }
+  .src-link{ font-size:11px; color:var(--ink2); word-break:break-all; margin-top:6px; }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="inner">
+    <a class="site-name" href="../">sd<span class="dot">.</span>pages</a>
+    <div class="head-links">
+      <a href="../">トップ</a>
+      <button id="themeBtn" type="button" aria-pressed="false">ダークモード</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <h1>IPTVプレイリスト</h1>
+  <p class="lede">公開プレイリスト（iptv-org）を読み込んで、そのままブラウザで再生するページ。出典：<a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org/iptv（GitHub）</a></p>
+
+  <div class="iptv-layout">
+    <aside>
+      <div class="panel">
+        <h2 class="sec">プレイリスト</h2>
+        <div id="plSel"></div>
+        <div class="sel-group" style="margin-top:12px">
+          <div class="sel-title">URLを直接読み込む</div>
+          <input class="txt" id="customUrl" type="url" placeholder="https://…/playlist.m3u">
+          <button class="go" id="customGo" type="button">読み込む</button>
+        </div>
+        <p class="src-link" id="srcLink"></p>
+      </div>
+      <div class="panel">
+        <h2 class="sec">絞り込み</h2>
+        <input class="txt" id="q" type="search" placeholder="チャンネル名で検索">
+        <select class="txt" id="groupSel"><option value="">グループ：すべて</option></select>
+        <p class="status" id="count"></p>
+      </div>
+    </aside>
+
+    <section>
+      <div class="panel">
+        <h2 class="sec">プレイヤー</h2>
+        <video id="video" controls playsinline></video>
+        <div class="now" id="now">チャンネルを選んでください</div>
+        <p class="status" id="status">左でプレイリストを選ぶと自動で読み込みます。</p>
+        <p class="foot-note">再生できないチャンネルもあります：配信側の地域制限・CORS・参照元（Referer）必須の配信・期限付きトークン・DASH（.mpd）形式などはブラウザでは再生できません。その場合は VLC 等のプレイヤーで同じプレイリストURLを開いてください。</p>
+      </div>
+      <div class="panel">
+        <h2 class="sec">チャンネル</h2>
+        <div class="ch-grid" id="list"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+var BASE = 'https://iptv-org.github.io/iptv/';
+var PLAYLISTS = [
+  { key:'jp',    name:'日本',               sub:'国別：日本',            url:BASE+'countries/jp.m3u' },
+  { key:'jpn',   name:'日本語',             sub:'言語別：日本語',        url:BASE+'languages/jpn.m3u' },
+  { key:'all',   name:'全世界（全チャンネル）', sub:'件数が多いので読み込みに時間がかかる', url:BASE+'index.m3u' },
+  { key:'news',  name:'ニュース',           sub:'カテゴリ別',            url:BASE+'categories/news.m3u' },
+  { key:'sports',name:'スポーツ',           sub:'カテゴリ別',            url:BASE+'categories/sports.m3u' },
+  { key:'music', name:'音楽',               sub:'カテゴリ別',            url:BASE+'categories/music.m3u' },
+  { key:'movies',name:'映画',               sub:'カテゴリ別',            url:BASE+'categories/movies.m3u' },
+  { key:'anime', name:'アニメ',             sub:'カテゴリ別',            url:BASE+'categories/animation.m3u' },
+  { key:'kids',  name:'キッズ・ファミリー', sub:'カテゴリ別',            url:BASE+'categories/kids.m3u' },
+  { key:'eng',   name:'英語',               sub:'言語別：英語',          url:BASE+'languages/eng.m3u' },
+  { key:'us',    name:'アメリカ',           sub:'国別：アメリカ',        url:BASE+'countries/us.m3u' },
+  { key:'kr',    name:'韓国',               sub:'国別：韓国',            url:BASE+'countries/kr.m3u' }
+];
+var channels = [], hls = null, currentUrl = '';
+
+function setStatus(msg, err){
+  var s = document.getElementById('status');
+  s.textContent = msg; s.className = 'status' + (err ? ' err' : '');
+}
+function buildPlaylists(){
+  var box = document.getElementById('plSel');
+  PLAYLISTS.forEach(function(p){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'choice'; b.dataset.key = p.key; b.setAttribute('role','radio');
+    b.innerHTML = '<span><span class="c-name"></span><span class="c-sub"></span></span>';
+    b.querySelector('.c-name').textContent = p.name;
+    b.querySelector('.c-sub').textContent = p.sub;
+    b.addEventListener('click', function(){ loadPlaylist(p.url, p.key); });
+    box.appendChild(b);
+  });
+}
+function syncPlaylists(key){
+  document.querySelectorAll('#plSel .choice').forEach(function(b){
+    b.setAttribute('aria-checked', b.dataset.key === key ? 'true' : 'false');
+  });
+}
+function parseM3U(text){
+  var lines = text.split(/\r?\n/), out = [], cur = null;
+  lines.forEach(function(line){
+    line = line.trim();
+    if (line.indexOf('#EXTINF:') === 0){
+      var name = line.slice(line.lastIndexOf(',') + 1).trim() || '(名称なし)';
+      var logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
+      var group = (line.match(/group-title="([^"]*)"/) || [])[1] || '';
+      cur = { name:name, logo:logo, group:group, url:'' };
+    } else if (line && line.charAt(0) !== '#' && cur){
+      cur.url = line; out.push(cur); cur = null;
+    }
+  });
+  return out;
+}
+function loadPlaylist(url, key){
+  syncPlaylists(key || '');
+  document.getElementById('srcLink').textContent = url;
+  setStatus('読み込み中… ' + url);
+  document.getElementById('list').innerHTML = '';
+  fetch(url).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function(text){
+    channels = parseM3U(text);
+    buildGroups();
+    renderList();
+    setStatus('読み込み完了：' + channels.length + ' チャンネル。チャンネルを押すと再生します。');
+  }).catch(function(e){
+    channels = []; renderList();
+    setStatus('読み込めませんでした（' + e.message + '）。時間をおいて再試行するか、別のプレイリストを選んでください。', true);
+  });
+}
+function buildGroups(){
+  var sel = document.getElementById('groupSel'), seen = {};
+  sel.innerHTML = '<option value="">グループ：すべて</option>';
+  channels.forEach(function(c){ if (c.group) c.group.split(';').forEach(function(g){ seen[g.trim()] = 1; }); });
+  Object.keys(seen).sort().forEach(function(g){
+    var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o);
+  });
+}
+function renderList(){
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var g = document.getElementById('groupSel').value;
+  var list = document.getElementById('list'); list.innerHTML = '';
+  var shown = 0;
+  channels.forEach(function(c){
+    if (q && c.name.toLowerCase().indexOf(q) < 0) return;
+    if (g && (';' + c.group + ';').indexOf(';' + g + ';') < 0 && c.group !== g) return;
+    shown++;
+    if (shown > 600) return; /* 描画上限。全件表示は検索・絞り込みで */
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ch' + (c.url === currentUrl ? ' playing' : '');
+    if (c.logo){
+      var img = document.createElement('img'); img.src = c.logo; img.alt = ''; img.loading = 'lazy';
+      img.onerror = function(){ img.remove(); };
+      b.appendChild(img);
+    }
+    var sp = document.createElement('span');
+    var n = document.createElement('span'); n.className = 'ch-name'; n.textContent = c.name;
+    var gr = document.createElement('span'); gr.className = 'ch-group'; gr.textContent = c.group;
+    sp.appendChild(n); sp.appendChild(document.createElement('br')); sp.appendChild(gr);
+    b.appendChild(sp);
+    b.addEventListener('click', function(){ play(c); });
+    list.appendChild(b);
+  });
+  document.getElementById('count').textContent =
+    channels.length + '件中 ' + shown + '件表示' + (shown > 600 ? '（表示は先頭600件まで。検索・絞り込みで絞ってください）' : '');
+}
+function play(c){
+  currentUrl = c.url;
+  document.getElementById('now').textContent = c.name;
+  var v = document.getElementById('video');
+  if (hls){ hls.destroy(); hls = null; }
+  if (/\.mpd($|\?)/.test(c.url)){
+    v.removeAttribute('src'); v.load();
+    setStatus('このチャンネルは DASH（.mpd）形式のため、このページでは再生できません。VLC等で開いてください：' + c.url, true);
+    renderList(); return;
+  }
+  if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/.test(c.url)){
+    hls = new Hls();
+    hls.loadSource(c.url); hls.attachMedia(v);
+    hls.on(Hls.Events.MANIFEST_PARSED, function(){ v.play().catch(function(){}); });
+    hls.on(Hls.Events.ERROR, function(ev, data){
+      if (data && data.fatal) setStatus('再生できませんでした（配信側の制限・CORS・配信停止の可能性があります）：' + c.url, true);
+    });
+    setStatus('再生中：' + c.url);
+  } else {
+    v.src = c.url;
+    v.play().catch(function(){});
+    setStatus('再生中：' + c.url);
+  }
+  renderList();
+}
+document.getElementById('q').addEventListener('input', renderList);
+document.getElementById('groupSel').addEventListener('change', renderList);
+document.getElementById('customGo').addEventListener('click', function(){
+  var u = document.getElementById('customUrl').value.trim();
+  if (u) loadPlaylist(u, '');
+});
+document.getElementById('customUrl').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') document.getElementById('customGo').click();
+});
+var btn = document.getElementById('themeBtn');
+function syncTheme(){ var dark = document.documentElement.dataset.theme === 'dark'; btn.textContent = dark ? 'ライトモード' : 'ダークモード'; btn.setAttribute('aria-pressed', dark ? 'true' : 'false'); }
+btn.addEventListener('click', function(){ document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; syncTheme(); });
+syncTheme();
+buildPlaylists();
+loadPlaylist(PLAYLISTS[0].url, 'jp');
+</script>
+</body>
+</html>
