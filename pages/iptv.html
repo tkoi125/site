@@ -193,6 +193,11 @@
         <button class="go" id="customGo" type="button">読み込む</button>
       </div>
       <p>出典：公開プレイリスト集 <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org/iptv（GitHub）</a>。現在読み込み中：<span id="srcLink"></span></p>
+      <h3 style="margin-top:16px">ブラウザで再生できない地上波系は VLC で</h3>
+      <div class="row">
+        <a class="go" href="https://iptv-org.github.io/iptv/countries/jp.m3u" download style="text-decoration:none">日本のプレイリスト（VLC用）をダウンロード</a>
+      </div>
+      <p>フジ・日テレ・テレ朝・テレ東などの地上波系は、配信側が「特定のサイトからのアクセス以外は403」で弾いていて、ブラウザはその指定（Referer）を付けられない決まりのため、このページでは再生できません。プレイリストには VLC 用の Referer 指定（EXTVLCOPT）が入っているので、ダウンロードしたファイルを VLC で開く（メディア → ファイルを開く、でこのファイルを選ぶ）と再生できます。Androidなら VLC アプリや IPTV プレイヤーに、このファイルのURL「https://iptv-org.github.io/iptv/countries/jp.m3u」を読み込ませても同じです。</p>
     </div>
   </div>
 </header>
@@ -212,6 +217,7 @@
         <button class="pill" id="btnRestart" type="button">はじめから見る</button>
       </div>
       <p class="status" id="status">読み込み中…</p>
+      <p class="status" id="vlcHint" style="display:none">この配信はブラウザ再生が制限されています。<a href="https://iptv-org.github.io/iptv/countries/jp.m3u" download>日本のプレイリスト（VLC用）</a>を VLC で開くと再生できます（詳しくは左上のメニュー）。</p>
       <p class="note">「再生確認済み」は、2026-12-04に日本・日本語・韓国・世界の全4,717件を1件ずつ実際に叩いて、ブラウザで再生できた2,837件だけを集めたものです（https・配信200・CORS・m3u8の実体を確認済み）。日本の地上波系は配信側がブラウザ再生を弾くため入っていません。その他のタブは iptv-org の全件リストで、選んでも見られないチャンネルを含みます。DASH（.mpd）形式などはブラウザでは再生できません。その場合は VLC 等のプレイヤーで同じプレイリストURLを開いてください。</p>
     </div>
   </section>
@@ -370,15 +376,20 @@ function renderSections(){
     requestAnimationFrame(syncBar);
   });
 }
+function showVlcHint(show){
+  document.getElementById('vlcHint').style.display = show ? '' : 'none';
+}
 function play(c){
   currentUrl = c.url;
   document.getElementById('now').textContent = c.name;
   document.getElementById('nowMeta').textContent = (c.group ? c.group + ' ／ ' : '') + c.url;
   var v = document.getElementById('video');
+  showVlcHint(false);
   if (hls){ hls.destroy(); hls = null; }
   if (/\.mpd($|\?)/.test(c.url)){
     v.removeAttribute('src'); v.load();
     setStatus('このチャンネルは DASH（.mpd）形式のため、このページでは再生できません。VLC等で開いてください。', true);
+    showVlcHint(true);
     renderSections(); return;
   }
   if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/.test(c.url)){
@@ -386,7 +397,10 @@ function play(c){
     hls.loadSource(c.url); hls.attachMedia(v);
     hls.on(Hls.Events.MANIFEST_PARSED, function(){ v.play().catch(function(){}); });
     hls.on(Hls.Events.ERROR, function(ev, data){
-      if (data && data.fatal) setStatus('再生できませんでした（配信側の制限・CORS・配信停止の可能性があります）。', true);
+      if (data && data.fatal){
+        setStatus('再生できませんでした（配信側の制限・CORS・配信停止の可能性があります）。', true);
+        showVlcHint(true);
+      }
     });
     setStatus('再生中：' + c.name);
   } else {
