@@ -162,6 +162,29 @@
   .ch .ch-meta{ display:block; margin-top:4px; font-size:12px; color:#999; word-break:break-all; }
   .empty{ color:#888; padding:29px 2px 8px; }
 
+  /* お気に入り（星） */
+  .fav-star{
+    position:absolute; top:8px; right:8px; width:32px; height:32px;
+    background:rgba(0,0,0,.55); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2;
+  }
+  .fav-star svg{ width:17px; height:17px; fill:none; stroke:#fff; stroke-width:1.8; }
+  .fav-star.on svg{ fill:#ffc107; stroke:#ffc107; }
+
+  /* カテゴリチップ */
+  .chips{
+    display:flex; gap:8px; overflow-x:auto; padding:22px 2px 2px;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:none; cursor:pointer; border-radius:999px; padding:5px 14px;
+    background:#1c1c1c; color:#ddd; border:1px solid #444; font-size:12.5px; font-weight:700;
+  }
+  .chip:hover{ color:#fff; border-color:#888; }
+  .chip.on{ background:#fff; color:#000; border-color:#fff; }
+  .chip .n{ font-weight:400; opacity:.65; font-size:11px; margin-left:4px; }
+
   footer{ border-top:1px solid #262626; margin-top:20px; }
   footer .inner{
     max-width:960px; margin:0 auto; padding:20px 16px 30px;
@@ -215,6 +238,10 @@
       <div class="btns">
         <button class="pill" id="btnLive" type="button">LIVEを見る</button>
         <button class="pill" id="btnRestart" type="button">はじめから見る</button>
+        <button class="pill" id="btnPrev" type="button">前のチャンネル</button>
+        <button class="pill" id="btnNext" type="button">次のチャンネル</button>
+        <button class="pill" id="btnFav" type="button">お気に入りに追加</button>
+        <button class="pill" id="btnFull" type="button">全画面</button>
       </div>
       <p class="status" id="status">読み込み中…</p>
       <p class="status" id="vlcHint" style="display:none">この配信はブラウザ再生が制限されています。<a href="https://iptv-org.github.io/iptv/countries/jp.m3u" download>日本のプレイリスト（VLC用）</a>を VLC で開くと再生できます（詳しくは左上のメニュー）。</p>
@@ -222,6 +249,7 @@
     </div>
   </section>
 
+  <div class="chips" id="chips"></div>
   <div id="sections"></div>
 </main>
 
@@ -250,7 +278,44 @@ var PLAYLISTS = [
   { key:'kr',    name:'韓国',     url:BASE+'countries/kr.m3u' },
   { key:'all',   name:'全世界',   url:BASE+'index.m3u' }
 ];
-var channels = [], hls = null, currentUrl = '';
+var channels = [], hls = null, currentUrl = '', currentChannel = null;
+var groupFilter = '', flatList = [];
+var GROUP_JA = {
+  'News':'ニュース', 'Music':'音楽', 'General':'総合', 'Movies':'映画', 'Sports':'スポーツ',
+  'Kids':'キッズ', 'Entertainment':'エンタメ', 'Animation':'アニメ', 'Documentary':'ドキュメンタリー',
+  'Education':'教育', 'Culture':'文化・教養', 'Comedy':'コメディ', 'Cooking':'料理', 'Travel':'旅行',
+  'Weather':'天気', 'Shop':'ショッピング', 'Series':'ドラマ・シリーズ', 'Lifestyle':'ライフスタイル',
+  'Business':'ビジネス', 'Legislative':'議会・公的', 'Religious':'宗教', 'Family':'ファミリー',
+  'Classic':'クラシック', 'Outdoor':'アウトドア', 'Auto':'自動車', 'Undefined':'その他', 'チャンネル':'チャンネル'
+};
+function groupLabel(g){ return GROUP_JA[g] || g; }
+function loadJSON(key, fallback){
+  try { var v = JSON.parse(localStorage.getItem(key)); return v || fallback; } catch(e) { return fallback; }
+}
+function saveJSON(key, v){
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch(e) {}
+}
+var favs = loadJSON('iptv-favs', []);
+var history = loadJSON('iptv-history', []);
+function isFav(c){ return favs.some(function(f){ return f.url === c.url; }); }
+function toggleFav(c){
+  if (isFav(c)) favs = favs.filter(function(f){ return f.url !== c.url; });
+  else favs.unshift({ name:c.name, logo:c.logo, group:c.group, url:c.url });
+  saveJSON('iptv-favs', favs);
+  syncFavBtn();
+  renderSections();
+}
+function pushHistory(c){
+  history = history.filter(function(h){ return h.url !== c.url; });
+  history.unshift({ name:c.name, logo:c.logo, group:c.group, url:c.url });
+  history = history.slice(0, 12);
+  saveJSON('iptv-history', history);
+}
+function syncFavBtn(){
+  var b = document.getElementById('btnFav');
+  if (!b) return;
+  b.textContent = (currentChannel && isFav(currentChannel)) ? 'お気に入り解除' : 'お気に入りに追加';
+}
 
 function setStatus(msg, err){
   var s = document.getElementById('status');
@@ -286,6 +351,7 @@ function parseM3U(text){
   return out;
 }
 function loadPlaylist(url, key){
+  groupFilter = '';
   syncTabs(key || '');
   document.getElementById('srcLink').textContent = url;
   setStatus('プレイリストを読み込み中…');
@@ -324,6 +390,12 @@ function cardHTML(c){
     var f = document.createElement('span'); f.className = 'fallback'; f.textContent = c.name; thumb.appendChild(f);
   }
   var play = document.createElement('span'); play.className = 'play'; thumb.appendChild(play);
+  var star = document.createElement('span');
+  star.className = 'fav-star' + (isFav(c) ? ' on' : '');
+  star.title = 'お気に入り';
+  star.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg>';
+  star.addEventListener('click', function(ev){ ev.stopPropagation(); toggleFav(c); });
+  thumb.appendChild(star);
   b.appendChild(thumb);
   var on = document.createElement('span'); on.className = 'onair';
   on.textContent = c.url === currentUrl ? '再生中' : '配信中';
@@ -333,6 +405,50 @@ function cardHTML(c){
   var m = document.createElement('span'); m.className = 'ch-meta'; m.textContent = hostOf(c.url); b.appendChild(m);
   b.addEventListener('click', function(){ play(c); });
   return b;
+}
+function addSection(box, title, list){
+  var head = document.createElement('div'); head.className = 'sec-head';
+  var h = document.createElement('h2'); h.textContent = title; head.appendChild(h);
+  var cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = list.length + '件'; head.appendChild(cnt);
+  var nav = document.createElement('span'); nav.className = 'sec-nav';
+  var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'nav-btn'; prev.textContent = '‹'; prev.setAttribute('aria-label','前へ');
+  var next = document.createElement('button'); next.type = 'button'; next.className = 'nav-btn'; next.textContent = '›'; next.setAttribute('aria-label','次へ');
+  nav.appendChild(prev); nav.appendChild(next); head.appendChild(nav);
+  box.appendChild(head);
+
+  var row = document.createElement('div'); row.className = 'row-scroll';
+  list.slice(0, 120).forEach(function(c){ row.appendChild(cardHTML(c)); });
+  box.appendChild(row);
+  var bar = document.createElement('div'); bar.className = 'bar';
+  var fill = document.createElement('i'); bar.appendChild(fill); box.appendChild(bar);
+  function syncBar(){
+    var max = row.scrollWidth - row.clientWidth;
+    var w = max > 0 ? (row.clientWidth / row.scrollWidth * 100) : 100;
+    var left = max > 0 ? (row.scrollLeft / max) * (100 - w) : 0;
+    fill.style.width = w + '%'; fill.style.left = left + '%';
+  }
+  row.addEventListener('scroll', syncBar);
+  prev.addEventListener('click', function(){ row.scrollBy({ left:-row.clientWidth * 0.85 }); });
+  next.addEventListener('click', function(){ row.scrollBy({ left: row.clientWidth * 0.85 }); });
+  requestAnimationFrame(syncBar);
+}
+function renderChips(groups, order){
+  var box = document.getElementById('chips'); box.innerHTML = '';
+  if (!order.length) return;
+  function chip(label, value, count){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (groupFilter === value ? ' on' : '');
+    b.textContent = label;
+    if (count != null){
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = count; b.appendChild(n);
+    }
+    b.addEventListener('click', function(){ groupFilter = value; renderSections(); });
+    box.appendChild(b);
+  }
+  var total = order.reduce(function(s, g){ return s + groups[g].length; }, 0);
+  chip('すべて', '', total);
+  order.slice().sort(function(a, b){ return groups[b].length - groups[a].length; })
+    .forEach(function(g){ chip(groupLabel(g), g, groups[g].length); });
 }
 function renderSections(){
   var q = document.getElementById('q').value.trim().toLowerCase();
@@ -344,36 +460,21 @@ function renderSections(){
     if (!groups[g]){ groups[g] = []; order.push(g); }
     groups[g].push(c); total++;
   });
+  renderChips(groups, order);
+  flatList = [];
   if (!total){
     var e = document.createElement('div'); e.className = 'empty';
     e.textContent = channels.length ? '条件に合うチャンネルがありません。' : 'チャンネルがありません。';
     box.appendChild(e); return;
   }
+  if (!q && !groupFilter){
+    if (favs.length){ addSection(box, 'お気に入り', favs); flatList = flatList.concat(favs); }
+    if (history.length){ addSection(box, '最近見たチャンネル', history); }
+  }
   order.forEach(function(g){
-    var head = document.createElement('div'); head.className = 'sec-head';
-    var h = document.createElement('h2'); h.textContent = g; head.appendChild(h);
-    var cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = groups[g].length + '件'; head.appendChild(cnt);
-    var nav = document.createElement('span'); nav.className = 'sec-nav';
-    var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'nav-btn'; prev.textContent = '‹'; prev.setAttribute('aria-label','前へ');
-    var next = document.createElement('button'); next.type = 'button'; next.className = 'nav-btn'; next.textContent = '›'; next.setAttribute('aria-label','次へ');
-    nav.appendChild(prev); nav.appendChild(next); head.appendChild(nav);
-    box.appendChild(head);
-
-    var row = document.createElement('div'); row.className = 'row-scroll';
-    groups[g].slice(0, 120).forEach(function(c){ row.appendChild(cardHTML(c)); });
-    box.appendChild(row);
-    var bar = document.createElement('div'); bar.className = 'bar';
-    var fill = document.createElement('i'); bar.appendChild(fill); box.appendChild(bar);
-    function syncBar(){
-      var max = row.scrollWidth - row.clientWidth;
-      var w = max > 0 ? (row.clientWidth / row.scrollWidth * 100) : 100;
-      var left = max > 0 ? (row.scrollLeft / max) * (100 - w) : 0;
-      fill.style.width = w + '%'; fill.style.left = left + '%';
-    }
-    row.addEventListener('scroll', syncBar);
-    prev.addEventListener('click', function(){ row.scrollBy({ left:-row.clientWidth * 0.85 }); });
-    next.addEventListener('click', function(){ row.scrollBy({ left: row.clientWidth * 0.85 }); });
-    requestAnimationFrame(syncBar);
+    if (groupFilter && g !== groupFilter) return;
+    addSection(box, groupLabel(g), groups[g]);
+    flatList = flatList.concat(groups[g].slice(0, 120));
   });
 }
 function showVlcHint(show){
@@ -381,6 +482,8 @@ function showVlcHint(show){
 }
 function play(c){
   currentUrl = c.url;
+  currentChannel = c;
+  syncFavBtn();
   document.getElementById('now').textContent = c.name;
   document.getElementById('nowMeta').textContent = (c.group ? c.group + ' ／ ' : '') + c.url;
   var v = document.getElementById('video');
@@ -395,7 +498,7 @@ function play(c){
   if (window.Hls && Hls.isSupported() && /\.m3u8($|\?)/.test(c.url)){
     hls = new Hls();
     hls.loadSource(c.url); hls.attachMedia(v);
-    hls.on(Hls.Events.MANIFEST_PARSED, function(){ v.play().catch(function(){}); });
+    hls.on(Hls.Events.MANIFEST_PARSED, function(){ pushHistory(c); v.play().catch(function(){}); });
     hls.on(Hls.Events.ERROR, function(ev, data){
       if (data && data.fatal){
         setStatus('再生できませんでした（配信側の制限・CORS・配信停止の可能性があります）。', true);
@@ -405,6 +508,7 @@ function play(c){
     setStatus('再生中：' + c.name);
   } else {
     v.src = c.url;
+    pushHistory(c);
     v.play().catch(function(){});
     setStatus('再生中：' + c.name);
   }
@@ -422,6 +526,29 @@ document.getElementById('btnRestart').addEventListener('click', function(){
   try { v.currentTime = 0; } catch(e) {}
   window.scrollTo({ top:0, behavior:'smooth' });
   if (currentUrl) v.play().catch(function(){});
+});
+function stepChannel(dir){
+  if (!flatList.length) return;
+  var i = flatList.findIndex(function(c){ return c.url === currentUrl; });
+  var next = flatList[(i + dir + flatList.length) % flatList.length];
+  if (next) play(next);
+}
+document.getElementById('btnPrev').addEventListener('click', function(){ stepChannel(-1); });
+document.getElementById('btnNext').addEventListener('click', function(){ stepChannel(1); });
+document.getElementById('btnFav').addEventListener('click', function(){
+  if (currentChannel) toggleFav(currentChannel);
+});
+function toggleFull(){
+  var wrap = document.querySelector('.player-wrap');
+  if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
+  else if (wrap.requestFullscreen) wrap.requestFullscreen().catch(function(){});
+}
+document.getElementById('btnFull').addEventListener('click', toggleFull);
+document.getElementById('video').addEventListener('dblclick', toggleFull);
+document.addEventListener('keydown', function(e){
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowRight') stepChannel(1);
+  else if (e.key === 'ArrowLeft') stepChannel(-1);
 });
 document.getElementById('infoClose').addEventListener('click', function(){
   document.getElementById('infoBar').style.display = 'none';
