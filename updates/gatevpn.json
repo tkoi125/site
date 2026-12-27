@@ -1,1 +1,1 @@
-{"versionCode":12,"versionName":"1.11","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.11/gatevpn_v1.11.apk","sha256":"b91241ad21ce3137d5bb1c12efadfcc2c45491607a3965cc150a89475f0b9893","notes":"通信方式（UDP/TCP）の絞り込み、選択中サーバーから直接接続、一覧の取得時刻表示、戻る操作の改善、接続ログ消去。"}
+{"versionCode": 13, "versionName": "1.12", "apkUrl": "https://github.com/tkoi125/site/releases/download/gatevpn-v1.12/gatevpn_v1.12.apk", "sha256": "093291f0366993cc4147264c7eeb208280430fcc8527f254ab0b0ded8d777513", "notes": "IPv6漏れ対策、接続の競合防止、一覧が古いときの自動更新、絞り込み解除、ログ自動追尾。"}
