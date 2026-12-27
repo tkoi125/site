@@ -1,1 +1,1 @@
-{"versionCode":9,"versionName":"1.8","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.8/gatevpn_v1.8.apk","sha256":"38b48a92be47fe3f78810de59a2ddc0326cbc59326600682425c71c59dc32a66","notes":"国・並び順・モード・選択とお気に入りの保存、お気に入り絞り込み、取得失敗時の再試行、接続ログのコピー、接続中の表示と起動時の更新確認の改善。"}
+{"versionCode":10,"versionName":"1.9","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.9/gatevpn_v1.9.apk","sha256":"23619b671fc2c46dfc90fb68c060c5a80fcf1436feb80f794a00dcc79814f91c","notes":"接続時間の表示、接続失敗時にその場で再試行とログ表示、最近選んだサーバーの表示、接続ログの末尾表示。"}
