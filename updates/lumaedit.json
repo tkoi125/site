@@ -1,1 +1,1 @@
-{"versionCode":90,"versionName":"1.89","apkUrl":"https://github.com/tkoi125/site/releases/download/lumaedit-v1.89/lumaedit_v1.89.apk","sha256":"5283e84f5db4b18b224f53dc5e0fff9d00f9081822481f8cce1fedcfbedaa8cf","notes":"NV12素材の色ずれ、素パス画像の読み込み、音声トラック選択、縦長動画の解析、自動字幕の途中保存などの不具合修正。"}
+{"versionCode":91,"versionName":"1.90","apkUrl":"https://github.com/tkoi125/site/releases/download/lumaedit-v1.90/lumaedit_v1.90.apk","sha256":"90d19d898fbba73ce92f2d2515e601a3c5abe62c6b2afa290fa324a185e4943a","notes":"縦長動画の顔検出、フリーズフレーム後の音声同期、録音中の離脱、SRT往復、波形・コマキャッシュなどの不具合修正。"}
