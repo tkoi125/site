@@ -1,1 +1,1 @@
-{"versionCode":15,"versionName":"1.14","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.14/gatevpn_v1.14.apk","sha256":"bc92ef3bbb42cd37a7fdd2448028712862df80a8d7ee216e988005486516a8bf","notes":"サーバーの都道府県・市区町村を表示します（IP情報からの推定）。出口IPの場所も表示します。"}
+{"versionCode":16,"versionName":"1.15","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.15/gatevpn_v1.15.apk","sha256":"f84b712ba32d8c9a83a9add610b844dcce6bcb4fd98badefc9f54eeef7bd3e1e","notes":"無料プロキシ（SOCKS5/HTTP）を接続先に追加しました。サーバーページでVPN Gateと切り替えられます。"}
