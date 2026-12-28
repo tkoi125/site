@@ -1,1 +1,1 @@
-{"versionCode":91,"versionName":"1.90","apkUrl":"https://github.com/tkoi125/site/releases/download/lumaedit-v1.90/lumaedit_v1.90.apk","sha256":"90d19d898fbba73ce92f2d2515e601a3c5abe62c6b2afa290fa324a185e4943a","notes":"縦長動画の顔検出、フリーズフレーム後の音声同期、録音中の離脱、SRT往復、波形・コマキャッシュなどの不具合修正。"}
+{"versionCode":92,"versionName":"1.91","apkUrl":"https://github.com/tkoi125/site/releases/download/lumaedit-v1.91/lumaedit_v1.91.apk","sha256":"cb8d5bc2bd96e9d7cbdebc3e7e502fbd7becb4b5b60bff74408a24f156a4a316","notes":"モザイク全画面書き出し、速度カーブのトリム、リンク相方の同期、詰めて削除、フリーズフレーム、字幕区間、復旧控えなどの不具合修正。"}
