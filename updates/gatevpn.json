@@ -1,1 +1,1 @@
-{"versionCode": 14, "versionName": "1.13", "apkUrl": "https://github.com/tkoi125/site/releases/download/gatevpn-v1.13/gatevpn_v1.13.apk", "sha256": "b0e207a51f40045d9861c79fe127dabcc46e5c99ac87a676f9c7550415db9576", "notes": "接続キャンセル時の競合修正、出口IP確認の予備経路、該当なし時の絞り込み解除、一覧位置保持、ログ色分け・共有。"}
+{"versionCode":15,"versionName":"1.14","apkUrl":"https://github.com/tkoi125/site/releases/download/gatevpn-v1.14/gatevpn_v1.14.apk","sha256":"bc92ef3bbb42cd37a7fdd2448028712862df80a8d7ee216e988005486516a8bf","notes":"サーバーの都道府県・市区町村を表示します（IP情報からの推定）。出口IPの場所も表示します。"}
